@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+# Eval runs: raw transcripts may contain the canary secret; only summaries are committed.
+evals/results/**/*.jsonl
+evals/results/**/work/
+.claude/settings.local.json

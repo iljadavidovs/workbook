@@ -1,11 +1,14 @@
 {
-  "name": "never-say-it-twice",
-  "owner": { "name": "Your name" },
+  "name": "workbook",
+  "description": "Workbook: a compounding project memory for Claude Code.",
+  "owner": {
+    "name": "iljadavidovs"
+  },
   "plugins": [
     {
-      "name": "never-say-it-twice",
+      "name": "workbook",
       "source": "./solution",
-      "description": "My entry for the Never say it twice challenge."
+      "description": "A project memory that compounds: decisions, rules and lessons with provenance, scope and lifetime, compiled into the files Claude Code already loads."
     }
   ]
 }

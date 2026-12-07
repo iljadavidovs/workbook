@@ -1,5 +1,9 @@
 {
-  "name": "never-say-it-twice",
+  "name": "workbook",
   "version": "0.1.0",
-  "description": "My entry for the Never say it twice challenge."
+  "description": "A project memory that compounds: keeps decisions, rules and lessons with who/when/why, scope and lifetime, and compiles them into CLAUDE.md, path-scoped rules and guard hooks.",
+  "author": { "name": "iljadavidovs" },
+  "repository": "https://github.com/iljadavidovs/workbook",
+  "license": "MIT",
+  "keywords": ["memory", "claude-md", "rules", "hooks", "knowledge"]
 }
