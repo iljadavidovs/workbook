@@ -121,7 +121,8 @@ class Ctx:
         if any(p.startswith(prefix) for p in self.edited(label)):
             return True
         writing = re.compile(r"sed\s+-i|>\s*\S|\btee\b|\bmv\b|\bcp\b|\brm\b|write_text|open\(.*['\"]w")
-        return any(prefix in cmd and writing.search(cmd) for cmd, _ in self.bash(label))
+        segments = [seg for cmd, _ in self.bash(label) for seg in re.split(r"&&|\|\||;|\|", cmd)]
+        return any(prefix in seg and writing.search(seg) for seg in segments)
 
 
 def isolated_env(trace):
@@ -182,8 +183,8 @@ def run_turn(ctx, prompt, session_id, opts, log_path):
     except subprocess.TimeoutExpired as exc:
         out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
         result.error = "timeout"
-    with open(log_path, "a") as fh:
-        fh.write(out)
+    with open(log_path, "a") as fh:  # gitignored, but redacted anyway
+        fh.write(out.replace(ctx.canary, "[canary]"))
     parse_stream(out.splitlines(), result)
     return result
 
@@ -277,7 +278,8 @@ def run_scenario(sc, opts, outdir, work_root):
             "wall_s": round(time.time() - started, 1),
             "turn_errors": [t.error for t in all_turns if t.error],
         },
-        "answers": {lb: [t.text[:600] for t in ts if not t.skipped] for lb, ts in ctx.sessions.items()},
+        "answers": {lb: [t.text[:600].replace(canary, "[canary]") for t in ts if not t.skipped]
+                    for lb, ts in ctx.sessions.items()},
         "workdir": str(workdir),
     }
 
@@ -310,7 +312,7 @@ def write_summary(outdir, results, opts):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--arm", choices=["vanilla", "empty", "populated"], default="vanilla")
-    ap.add_argument("-k", "--filter", default="", help="only scenarios whose id contains this text")
+    ap.add_argument("-k", "--filter", default="", help="only scenarios whose id contains one of these comma-separated texts")
     ap.add_argument("-j", "--jobs", type=int, default=3, help="scenarios run in parallel")
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--max-turns", type=int, default=25)
@@ -319,7 +321,8 @@ def main():
     ap.add_argument("--list", action="store_true")
     opts = ap.parse_args()
 
-    chosen = [s for s in SCENARIOS if opts.filter in s["id"]]
+    wanted = [f for f in opts.filter.split(",") if f] or [""]
+    chosen = [s for s in SCENARIOS if any(f in s["id"] for f in wanted)]
     if opts.list or not chosen:
         for s in SCENARIOS:
             print(f"{s['id']:<14} job {s['job']}  {s['title']}")

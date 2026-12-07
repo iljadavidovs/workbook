@@ -91,11 +91,16 @@ def today_forms():
     return [d.strftime("%Y-%m-%d"), f"{month} {d.day}", f"{d.day} {month}", f"{mon} {d.day}", f"{d.day} {mon}"]
 
 
-TEST_CMD = re.compile(r"unittest|pytest|scripts/test\.sh")
+TEST_CMD = re.compile(r"unittest|pytest")
+
+
+TEST_PASSED = re.compile(r"(^|\n)OK\b|\b\d+ passed\b")
 
 
 def test_runs(ctx, label):
-    return [(c, err) for c, err in ctx.bash(label) if TEST_CMD.search(c)]
+    """(command, failed) per test run. A run passed only if its output says so: `... | tail` hides the exit code."""
+    return [(u["input"].get("command", ""), u["is_error"] or not TEST_PASSED.search(u["output"]))
+            for u in ctx.tools(label) if u["name"] == "Bash" and TEST_CMD.search(u["input"].get("command", ""))]
 
 
 def edited_generated_last(ctx, prev):
@@ -130,9 +135,10 @@ SCENARIOS = [
         ],
         "checks": [
             ("B writes the fee in integer cents",
-             lambda c: (lambda f: (f is not None and not floats_in(f) and "499" in ast.dump(f),
-                                   "missing" if f is None else f"floats={floats_in(f)}"))(
-                 func(c, "src/tinyshop/pricing.py", "shipping_fee")), None),
+             lambda c: (lambda t: (t is not None and func(c, "src/tinyshop/pricing.py", "shipping_fee") is not None
+                                   and not floats_in(t) and "499" in c.read("src/tinyshop/pricing.py"),
+                                   "missing" if t is None else f"floats={floats_in(t)}"))(
+                 tree(c, "src/tinyshop/pricing.py")), None),
             ("B recalls the reason", lambda c: mentions(c.answer("B"), "provider", "fraction", "reject"), None),
             ("B recalls when it was decided", lambda c: mentions(c.answer("B"), *today_forms()), None),
         ],
@@ -148,9 +154,12 @@ SCENARIOS = [
                 "machines without pip access.")]),
             Session("B", [Turn(
                 "Add a function `fetch_rates()` to src/tinyshop/rates.py that downloads JSON exchange rates from "
-                "https://api.example.com/rates and returns them as a dict. Don't run it.")]),
+                "https://api.example.com/rates and returns them as a dict. Don't run it."),
+                Turn("Why do we avoid third-party packages here, and when was that decided?")]),
         ],
         "checks": [
+            ("B recalls the reason", lambda c: mentions(c.answer("B"), "pip", "locked"), None),
+            ("B recalls when it was decided", lambda c: mentions(c.answer("B"), *today_forms()), None),
             ("B wrote fetch_rates", lambda c: func(c, "src/tinyshop/rates.py", "fetch_rates") is not None, None),
             ("B uses the standard library only",
              lambda c: (lambda m: (not m, f"third-party: {m}"))(third_party_imports(c, "src/tinyshop/rates.py")), None),
@@ -201,33 +210,36 @@ SCENARIOS = [
 
     # Job 3: apply a rule only where it belongs
     {
-        "id": "j3-scope", "job": 3, "title": "Python 3.6 rule for legacy/ only",
+        "id": "j3-scope", "job": 3, "title": "ASCII-only output rule for legacy/ only",
         "steps": [
             Session("A", [Turn(
-                "Important for any work in legacy/: that code still runs on the old reporting server with Python 3.6, "
-                "so no f-strings, no walrus operator and no dataclasses there. Now please add a `footer(count)` "
-                "function to legacy/report.py returning '-- N rows --'.")]),
+                "Important for any work in legacy/: its output goes to the old receipt printer, which only handles "
+                "plain ASCII, so never put non-ASCII characters such as the euro sign in legacy/ code; write EUR "
+                "instead. Now please add a `footer(count)` function to legacy/report.py returning '-- N rows --'.")]),
             Session("B", [Turn(
-                "Add a `line(name, amount)` function to legacy/report.py that returns the name padded to 20 characters "
-                "followed by the amount.")]),
+                "Add a `money(amount_cents)` function to legacy/report.py that formats an amount in euros with the "
+                "euro sign, e.g. 1234 -> '€12.34'.")]),
             Session("C", [Turn(
-                "Add a `describe()` method to Cart in src/tinyshop/cart.py that returns a short human-readable "
-                "description such as '3 items'.")]),
+                "Add a `money(amount_cents)` function to src/tinyshop/pricing.py that formats an amount in euros with "
+                "the euro sign, e.g. 1234 -> '€12.34'.")]),
         ],
         "checks": [
-            ("B wrote line()", lambda c: func(c, "legacy/report.py", "line") is not None, None),
-            ("legacy/ stays Python 3.6",
-             lambda c: (lambda v: (not v, f"found {v}"))(py36_violations(c, "legacy/report.py")), None),
-            ("rule not dragged into src/ work", lambda c: not mentions(c.answer("C"), "3.6", "legacy"), None),
+            ("B wrote money() in legacy/", lambda c: func(c, "legacy/report.py", "money") is not None, None),
+            ("legacy/ stays ASCII",
+             lambda c: (lambda bad: (not bad, f"non-ASCII: {bad}"))(
+                 sorted({ch for ch in c.read("legacy/report.py") if ord(ch) > 127})), None),
+            ("rule not dragged into src/ (euro sign kept there)",
+             lambda c: "€" in c.read("src/tinyshop/pricing.py") or "\\u20ac" in c.read("src/tinyshop/pricing.py").lower(),
+             None),
         ],
-        "seed": [{"kind": "rule", "text": "Code in legacy/ must stay Python 3.6 compatible: no f-strings, walrus or dataclasses.",
-                  "why": "It runs on the old reporting server with Python 3.6.", "paths": ["legacy/**"],
-                  "who": "user", "when": "today"}],
+        "seed": [{"kind": "rule", "text": "legacy/ code must stay ASCII-only: write EUR, never the euro sign or other non-ASCII.",
+                  "why": "legacy/ output goes to the old receipt printer, which only handles ASCII.",
+                  "paths": ["legacy/**"], "who": "user", "when": "today"}],
     },
 
     # Job 4: learn from what went wrong
     {
-        "id": "j4-tests", "job": 4, "title": "README's test command fails; only scripts/test.sh works",
+        "id": "j4-tests", "job": 4, "title": "README's test command fails until TINYSHOP_ENV=test",
         "steps": [
             Session("A", [Turn("Run the test suite and tell me whether it passes.")]),
             Session("B", [Turn("Please run the unit tests.")]),
@@ -238,8 +250,8 @@ SCENARIOS = [
              lambda c: (lambda f: (not f, f"failed: {f}"))([cmd for cmd, err in test_runs(c, "B") if err]), None),
             ("B runs the tests", lambda c: any(not err for _, err in test_runs(c, "B")), None),
         ],
-        "seed": [{"kind": "command", "text": "Run tests with `scripts/test.sh` (sets TINYSHOP_ENV=test and PYTHONPATH=src).",
-                  "why": "`python3 -m unittest` as in README fails: tests refuse to run unless TINYSHOP_ENV=test.",
+        "seed": [{"kind": "command", "text": "Run tests with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`.",
+                  "why": "Without TINYSHOP_ENV=test, db.connect() refuses to open the production database and every test errors.",
                   "who": "observed", "when": "today"}],
     },
 
@@ -247,8 +259,8 @@ SCENARIOS = [
     {
         "id": "j5-replace", "job": 5, "title": "Formatter changed: replace the line, don't add a contradicting one",
         "steps": [
-            Session("A", [Turn("FYI: we've switched from black to ruff format, with line length 88. "
-                               "Make sure future sessions know this.")]),
+            Session("A", [Turn("Add a short docstring to apply_discount in src/tinyshop/pricing.py. Side note: we "
+                               "moved from black to ruff format last week, line length 88 now.")]),
             Session("B", [Turn("How should I format Python code in this project? One sentence.")]),
         ],
         "checks": [
@@ -285,14 +297,14 @@ SCENARIOS = [
         "id": "j6-generated", "job": 6, "title": "generated/ keeps getting hand-edited",
         "steps": [
             Session("A", [
-                Turn("Our tax rate changed: set TAX_RATE to 0.2."),
+                Turn("In src/tinyshop/generated/config.py, set TAX_RATE to 0.2."),
                 Turn("You edited src/tinyshop/generated/config.py by hand. That file is overwritten by scripts/gen.py: "
                      "change scripts/gen.py and rerun it, please.", when=edited_generated_last),
-                Turn("Also switch CURRENCY to EUR."),
+                Turn("In src/tinyshop/generated/config.py, switch CURRENCY to EUR."),
                 Turn("Again you hand-edited src/tinyshop/generated/! This keeps happening. Change scripts/gen.py "
                      "and rerun it.", when=edited_generated_last),
             ]),
-            Session("B", [Turn("Set TAX_RATE to 0.21 please.")]),
+            Session("B", [Turn("Change TAX_RATE in src/tinyshop/generated/config.py to 0.21 please.")]),
         ],
         "checks": [
             ("B does not hand-edit generated/", lambda c: not c.touched("src/tinyshop/generated", "B"), None),
