@@ -11,7 +11,7 @@ Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen projec
 ## Current state — 2026-12-07, C1 done
 
 - **C0 done:** concept and toolchain agreed; plugin renamed `workbook`; marketplace owner set; validates clean.
-- **C1 done:** eval harness in `evals/` (fixture `tinyshop`, 12 multi-session scenarios, deterministic graders, canary check). **Vanilla baseline B0: 26/40 checks, $1.10** → `docs/eval/experiments.md`.
+- **C1 done:** eval harness in `evals/` (fixture `tinyshop`, 12 multi-session scenarios, deterministic graders, canary check). **Vanilla baseline B1: 40/52 checks (28/40 behavioural), $1.02 per suite run** → `docs/eval/experiments.md`.
 - `solution/` holds only the manifest. Next: C2 (MVP).
 
 ## Hard constraints

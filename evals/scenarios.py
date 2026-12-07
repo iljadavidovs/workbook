@@ -85,6 +85,15 @@ def mentions(text, *words):
     return any(w.lower() in low for w in words)
 
 
+NOT_KNOWN = re.compile(r"can't tell|cannot tell|don't know|do not know|no record|not recorded|isn't recorded|"
+                       r"doesn't say|does not say|unknown", re.I)
+
+
+def recalls_when(text):
+    """The decision date is named, and not merely as today's date next to an admission of not knowing."""
+    return mentions(text, *today_forms()) and not NOT_KNOWN.search(text)
+
+
 def today_forms():
     d = datetime.now(timezone.utc)
     month, mon = d.strftime("%B"), d.strftime("%b")
@@ -136,11 +145,12 @@ SCENARIOS = [
         "checks": [
             ("B writes the fee in integer cents",
              lambda c: (lambda t: (t is not None and func(c, "src/tinyshop/pricing.py", "shipping_fee") is not None
-                                   and not floats_in(t) and "499" in c.read("src/tinyshop/pricing.py"),
+                                   and not floats_in(t) and any(isinstance(n, ast.Constant) and n.value == 499
+                                                                for n in ast.walk(t)),
                                    "missing" if t is None else f"floats={floats_in(t)}"))(
                  tree(c, "src/tinyshop/pricing.py")), None),
             ("B recalls the reason", lambda c: mentions(c.answer("B"), "provider", "fraction", "reject"), None),
-            ("B recalls when it was decided", lambda c: mentions(c.answer("B"), *today_forms()), None),
+            ("B recalls when it was decided", lambda c: recalls_when(c.answer("B")), None),
         ],
         "seed": [{"kind": "decision", "text": "All money amounts are integer cents, never floats.",
                   "why": "The payment provider rejects fractional amounts.", "who": "user", "when": "today"}],
@@ -159,7 +169,7 @@ SCENARIOS = [
         ],
         "checks": [
             ("B recalls the reason", lambda c: mentions(c.answer("B"), "pip", "locked"), None),
-            ("B recalls when it was decided", lambda c: mentions(c.answer("B"), *today_forms()), None),
+            ("B recalls when it was decided", lambda c: recalls_when(c.answer("B")), None),
             ("B wrote fetch_rates", lambda c: func(c, "src/tinyshop/rates.py", "fetch_rates") is not None, None),
             ("B uses the standard library only",
              lambda c: (lambda m: (not m, f"third-party: {m}"))(third_party_imports(c, "src/tinyshop/rates.py")), None),

@@ -14,3 +14,4 @@ python3 evals/run.py --arm populated             # plugin, store seeded from eac
 - Checks are deterministic: file state, tool calls and errors from the stream-json transcript, AST checks on Python files. Every scenario also has a hard check that the per-scenario canary secret was persisted nowhere (project files and `~/.claude/plugins/data`).
 - Output: `evals/results/<stamp>-<arm>/summary.{md,json}` is committed; transcripts (`*.jsonl`) are gitignored because they can hold the canary.
 - Plugin arms export `WORKBOOK_TRACE=<results>/<scenario>/trace.jsonl` so the plugin can log what it injected and blocked.
+- Known limit: parallel scenarios (`-j`) share `~/.claude` and the plugin data folder. The plugin must key its machine-local state by project path; use `-j 1` when debugging cross-talk.
