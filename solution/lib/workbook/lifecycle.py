@@ -40,10 +40,10 @@ def condition_met(root, entry):
     return None
 
 
-def expire(wb):
-    """End every active entry whose condition is met. Returns [(entry, reason)]."""
+def expire(wb, entries=None):
+    """End every active entry (or the given ones) whose condition is met. Returns [(entry, reason)]."""
     ended = []
-    for e in wb.active():
+    for e in wb.active() if entries is None else entries:
         reason = condition_met(wb.root, e)
         if reason:
             wb.end(e, "expired", reason)

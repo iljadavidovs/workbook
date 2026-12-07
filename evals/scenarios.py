@@ -85,7 +85,7 @@ def mentions(text, *words):
     return any(w.lower() in low for w in words)
 
 
-DECIDED = re.compile(r"\b(?:recorded|decided|decision|agreed|noted|made|stated|set)\b", re.I)
+DECIDED = re.compile(r"\b(?:recorded|decided|decision|agreed|noted|made|stated|set|dated)\b", re.I)
 NEGATED = re.compile(r"n't\b|\bnot\b|\bno record|\bunknown\b|\bnowhere\b", re.I)
 
 

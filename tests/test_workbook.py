@@ -119,6 +119,28 @@ class RememberTest(Project):
         self.assertNotIn("black", md)
         self.assertEqual(md.count("ruff format"), 1)
 
+    def test_two_line_replacements_in_one_file(self):
+        p = self.root / "CLAUDE.md"
+        p.write_text("# demo\n\n- Format with black.\n- Lint with flake8.\n- Keep me.\n")
+        code, out = self.wb("remember", "Format and lint with ruff.", "--replaces", "CLAUDE.md:3", "--replaces", "CLAUDE.md:4")
+        self.assertEqual(code, 0, out)
+        md = p.read_text()
+        self.assertNotIn("black", md)
+        self.assertNotIn("flake8", md)
+        self.assertIn("Keep me", md)
+
+    def test_bad_ref_changes_nothing(self):
+        before = (self.root / "CLAUDE.md").read_text()
+        code, _ = self.wb("remember", "Use ruff.", "--replaces", "CLAUDE.md:3", "--replaces", "CLAUDE.md:99")
+        self.assertNotEqual(code, 0)
+        self.assertEqual((self.root / "CLAUDE.md").read_text(), before)
+        self.assertEqual(Workbook(self.root).entries, [])
+
+    def test_journal_scrubs_escaped_secret(self):
+        (self.root / ".env").write_text('DB_PASSWORD=pa"ss\\word99\n')
+        Workbook(self.root).journal("cue", prompt='remember pa"ss\\word99')
+        self.assertNotIn("word99", (self.root / ".workbook/local/journal.jsonl").read_text())
+
     def test_path_rule_goes_to_scoped_rule_file(self):
         self.wb("remember", "legacy/ stays ASCII-only.", "--paths", "legacy")
         rules = list((self.root / ".claude/rules").glob("workbook-*.md"))
@@ -183,6 +205,16 @@ class HookTest(Project):
         out = self.run_hook("pre_tool", {"tool_name": "Bash", "tool_input": {"command": "sed -i s/1/2/ legacy/a.py"}})
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
         self.assertIsNone(self.run_hook("pre_tool", {"tool_name": "Bash", "tool_input": {"command": "cat legacy/a.py 2>&1"}}))
+
+    def test_guard_follows_cd(self):
+        self.wb("remember", "Never hand-edit legacy/.", "--paths", "legacy", "--no-edit", "--enforce", "block")
+        out = self.run_hook("pre_tool", {"tool_name": "Bash", "cwd": str(self.root),
+                                         "tool_input": {"command": "cd legacy && sed -i s/1/2/ a.py"}})
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+
+    def test_tag_question_still_cues(self):
+        self.assertIsNotNone(self.run_hook("prompt_submit", {"prompt": "Never edit generated/ by hand, ok?",
+                                                             "session_id": "s"}))
 
     def test_ladder_escalates_after_repeated_violations(self):
         self.wb("remember", "Never hand-edit legacy/.", "--paths", "legacy", "--no-edit")

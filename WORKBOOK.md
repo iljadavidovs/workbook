@@ -8,11 +8,12 @@ A Claude Code plugin that gives Claude a project memory that **compounds**: each
 
 Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen project. → `docs/challenge/brief.md`
 
-## Current state — 2026-12-07, C1 done
+## Current state — 2026-12-07, C2 done
 
-- **C0 done:** concept and toolchain agreed; plugin renamed `workbook`; marketplace owner set; validates clean.
-- **C1 done:** eval harness in `evals/` (fixture `tinyshop`, 12 multi-session scenarios, deterministic graders, canary check). **Vanilla baseline B1: 40/52 checks (28/40 behavioural), $1.02 per suite run** → `docs/eval/experiments.md`.
-- `solution/` holds only the manifest. Next: C2 (MVP).
+- **C0, C1 done:** concept, toolchain, eval harness (`evals/`, fixture `tinyshop`, 12 scenarios, canary check). Vanilla baseline B1 40/52.
+- **C2 done:** plugin MVP in `solution/`: Entry store `.workbook/entries.json`, `wb` CLI (remember / list / forget / check), secret scrubber on every write, hooks (SessionStart lifecycle + index, decision cues, failure journal, Stop review, path-rule briefing and block ladder), projections (CLAUDE.md managed block, `.claude/rules/workbook-*.md`). 27 unit tests; `code-review` done (9 findings, all fixed).
+- **Official C2 (Sonnet): Vanilla 38/52 → Empty 52/52 (+9% cost) / Populated 52/52 (+5%).** Opus subset: 20–21/24 → 24/24. → `docs/eval/experiments.md`
+- Next: C3 (harder lifetime/staleness and enforcement scenarios; vanilla already loses there, but the scenarios are thin).
 
 ## Hard constraints
 
@@ -36,6 +37,10 @@ Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen projec
 | D7 | Plugin name `workbook`. | User's choice. | done |
 | D8 | Scenarios must hold knowledge the code can't reveal; graders read transcripts, not only exit codes. | E1–E3: vanilla inferred "memory" from code; 3 of 4 revisions were grader/fixture bugs. | done |
 | D9 | Plugin value targets what vanilla can't do: in-passing capture, provenance, conditions, staleness, failure lessons, guarantees. | B0: vanilla already handles explicit "remember this" well. | agreed |
+| D10 | Store lives in the project (`.workbook/entries.json`, committed); session journal in `.workbook/local/` (gitignored). | Knowledge travels with the repo and survives uninstall; journal is noise. | done |
+| D11 | Enforcement ladder: first scoped write → one briefing (deny with explanation); then notes; 2 violations → block; `--enforce block` blocks at once. | Briefing teaches without stalling; blocks are earned or explicit. | done |
+| D12 | Hooks speak only on cues, failures, scoped writes and lifecycle events; questions never raise cues. | Keep cost overhead <10%; avoid meta-answers. | done |
+| D13 | Iterate on Sonnet; Opus spot-check per checkpoint. | C2 Opus subset agrees with Sonnet (plugin 24/24). | done |
 
 ## Trajectory and checkpoints
 
@@ -56,17 +61,20 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 - Code is memory: vanilla carried a decision across sessions via a docstring it wrote.
 - Vanilla notices stale instructions but only offers to fix them.
 - j6 (enforce) is variable for vanilla: right in one run, wrong in another. Use repeats there.
+- Opus vanilla records in-passing decisions on its own, but still misses *when*, expiry and failure lessons.
+- Populated arm is cheaper than empty: compiled knowledge saves exploration.
+- Grader misses still happen (C2-R: "dated" not accepted). Read the transcript before blaming the plugin.
 
 ## Open questions
 
-- Model for checkpoint verification runs: Sonnet (cheap, used so far) vs Opus (closer to judges?). Decide at C2 by one Opus spot-check.
+- Does the briefing deny annoy real users? Watch it while dogfooding (C4).
 
-## Next steps (C2)
+## Next steps (C3)
 
-1. Entry store + `wb` CLI (`solution/bin/wb`, Python stdlib): remember / list / seed / render; secret scrubber on every write.
-2. Hooks: SessionStart (compact index + lifecycle checks), UserPromptSubmit (decision cue → ask Claude to record it), PostToolUseFailure (journal), PreToolUse (path rules + guards).
-3. Projections: CLAUDE.md managed block, `.claude/rules/workbook-*.md` with `paths:`.
-4. Run empty + populated arms; unit tests for scrubber, rendering, matching.
+1. Harder scenarios for job 2 (branch merged mid-session, date passed, code moved under a scoped rule) and job 6 (rule broken twice across sessions → block; override with `wb forget`).
+2. Retire / review: surface entries never matched by a write (orphaned) and offer `wb forget`.
+3. Measure all three arms on the new scenarios; Opus spot-check.
+4. Then C4: dogfood the plugin on this repo (it manages WORKBOOK.md's decisions).
 
 ## Artifacts
 

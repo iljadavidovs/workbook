@@ -36,6 +36,12 @@ def related(wb, text):
     return sorted(out, reverse=True)[:5]
 
 
+def _line_ref_ok(wb, ref):
+    rel, _, num = ref.rpartition(":")
+    path = wb.root / rel
+    return bool(rel) and num.isdigit() and path.is_file() and int(num) in dict(human_lines(path))
+
+
 def replace_ref(wb, ref, by_id):
     """End an entry, or delete a person's line (`FILE:LINE`), that the new entry replaces."""
     entry = wb.get(ref)
@@ -57,7 +63,9 @@ def cmd_remember(wb, a):
     text = " ".join(a.text).strip()
     if not text:
         raise SystemExit("wb: say what to remember, in one line")
-    for field in (text, a.why or ""):
+    free_text = [text, a.why or "", a.who or "", a.until_merged or "", a.until_date or "", a.until_gone or "",
+                 *(a.paths or [])]
+    for field in free_text:
         if wb.scrub(field)[1]:
             raise SystemExit("wb: refused. This looks like it contains a secret value. Record where the secret "
                              "lives instead (e.g. 'the staging token is in $STAGING_TOKEN'), never the value.")
@@ -88,7 +96,13 @@ def cmd_remember(wb, a):
     if entry.get("until") and lifecycle.condition_met(wb.root, entry):
         wb.entries.remove(entry)
         raise SystemExit(f"wb: not recorded. Its end condition already holds ({lifecycle.condition_met(wb.root, entry)}).")
-    replaced = [replace_ref(wb, r, entry["id"]) for r in a.replaces or []]
+    refs = list(dict.fromkeys(a.replaces or []))
+    for r in refs:  # validate everything before changing anything
+        if not wb.get(r) and not _line_ref_ok(wb, r):
+            wb.entries.remove(entry)
+            raise SystemExit(f"wb: nothing to replace at {r!r} (use an entry id from `wb list`, or FILE:LINE)")
+    line_refs = sorted((r for r in refs if not wb.get(r)), key=lambda r: int(r.rpartition(":")[2]), reverse=True)
+    replaced = [replace_ref(wb, r, entry["id"]) for r in [r for r in refs if wb.get(r)] + line_refs]
     if replaced:
         entry["supersedes"] = replaced
     wb.save()
@@ -141,10 +155,16 @@ def cmd_check(wb, a):
 
 def cmd_seed(wb, a):
     """Store entries from JSON (eval harness and imports). Same rules as `remember`, no prompts."""
-    data = json.load(sys.stdin if a.file == "-" else open(a.file))
+    if a.file == "-":
+        data = json.load(sys.stdin)
+    else:
+        with open(a.file) as fh:
+            data = json.load(fh)
+    skipped = 0
     for item in data:
         text = item["text"]
-        if wb.scrub(text)[1] or wb.scrub(item.get("why", ""))[1]:
+        if any(wb.scrub(str(v))[1] for v in item.values()):
+            skipped += 1
             continue
         when = now() if item.get("when") in (None, "today") else item["when"]
         e = {"kind": item.get("kind", "rule"), "text": text, "why": item.get("why", ""),
@@ -168,7 +188,7 @@ def cmd_seed(wb, a):
                         e["supersedes"] = [{"ref": f"{path.relative_to(wb.root)}:{n}", "text": line.strip()}]
     wb.save()
     render(wb)
-    print(f"Seeded {len(data)} entr{'y' if len(data) == 1 else 'ies'}.")
+    print(f"Seeded {len(data) - skipped} of {len(data)}" + (f" ({skipped} refused: they hold a secret)" if skipped else ""))
     return 0
 
 

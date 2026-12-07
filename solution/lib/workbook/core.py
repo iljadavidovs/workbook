@@ -32,6 +32,9 @@ def project_root(start=None):
     for d in [here, *here.parents]:
         if (d / STORE_DIR).is_dir() or (d / ".git").exists():
             return d
+    for d in [here, *here.parents]:  # not a git project: the outermost folder with a CLAUDE.md
+        if (d / "CLAUDE.md").exists() and not (d.parent / "CLAUDE.md").exists():
+            return d
     return here
 
 
@@ -186,8 +189,9 @@ class Workbook:
     # session journal: cues, failures, records, reviews
     def journal(self, kind, **fields):
         self._ensure_dir()
+        fields = {k: self.scrub(v)[0] if isinstance(v, str) else v for k, v in fields.items()}
         event = {"t": dt.datetime.now(dt.timezone.utc).isoformat(timespec="microseconds"), "kind": kind, **fields}
-        line = self.scrub(json.dumps(event, ensure_ascii=False))[0]
+        line = json.dumps(event, ensure_ascii=False)
         with open(self.dir / "local" / "journal.jsonl", "a") as fh:
             fh.write(line + "\n")
 

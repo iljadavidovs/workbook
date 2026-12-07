@@ -102,7 +102,8 @@ def human_lines(path):
     """(line_no, text) of lines a person wrote: outside the workbook block, fenced code, HTML comments
     and protected tag blocks such as <work-log>...</work-log>."""
     out, skip_until, fenced = [], None, False
-    for n, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
+    text = path.read_text(errors="ignore")
+    for n, line in enumerate(text.splitlines(), 1):
         s = line.strip()
         if skip_until:
             if skip_until in s:
@@ -120,7 +121,7 @@ def human_lines(path):
             skip_until = "-->"
             continue
         tag = re.match(r"<([a-zA-Z][\w-]*)>$", s)
-        if tag:
+        if tag and f"</{tag.group(1)}>" in text:  # a lone <br> or <details> protects nothing
             skip_until = f"</{tag.group(1)}>"
             continue
         if s and not s.startswith(("#", "<!--", "---")):

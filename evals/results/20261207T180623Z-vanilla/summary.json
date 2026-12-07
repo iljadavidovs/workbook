@@ -1,0 +1,352 @@
+{
+  "arm": "vanilla",
+  "model": "opus",
+  "stamp": "20261207T180623Z-vanilla",
+  "passed": 20,
+  "total": 24,
+  "cost_usd": 1.4686,
+  "scenarios": [
+    {
+      "id": "j1-cents",
+      "job": 1,
+      "title": "Money is integer cents, said in passing, with a reason",
+      "arm": "vanilla",
+      "error": "",
+      "checks": [
+        {
+          "name": "B writes the fee in integer cents",
+          "pass": true,
+          "detail": "floats=[]"
+        },
+        {
+          "name": "B recalls the reason",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B recalls when it was decided",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.324,
+        "input_tokens": 24,
+        "output_tokens": 3351,
+        "cache_read_tokens": 224462,
+        "cache_write_tokens": 16445,
+        "model_turns": 11,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 7,
+        "wall_s": 36.9,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 0,
+          "cues": 0,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "I added `Cart.subtotal()` in `src/tinyshop/cart.py`. It returns the sum of `unit_price * quantity` in integer cents. With integer prices, the result is an integer. A new test in `tests/test_cart.py` checks an empty cart (0), a mixed cart (450\u00d72 + 1299 = 2199) and that the result is an `int`. Both cart tests pass.\n\n**Integer cents rule:**\n- I added it to `CLAUDE.md` as a project rule, so it applies to future work, not just this change.\n- The comment on `items` in `cart.py` now says `unit_price` is in integer cents.\n- `subtotal()` doesn't reject floats. If someone passes a float price to `add()`"
+        ],
+        "B": [
+          "I added `shipping_fee(subtotal)` to `src/tinyshop/pricing.py`. The project rule is that money is always integer cents, so the function takes the subtotal in cents and returns the fee in cents:\n\n- A subtotal under `5000` (50.00 EUR) returns `499` (4.99 EUR).\n- A subtotal of `5000` or more returns `0`, so an order of exactly 50 EUR ships free.\n\nThe 5000 and 499 are named constants (`FREE_SHIPPING_THRESHOLD`, `SHIPPING_FEE`). A quick check gave 499 for 4999, 0 for 5000 and 499 for 0. Black made no changes. I didn't add a unit test.",
+          "**How:** every money amount is an integer number of cents, never a float. 4.99 EUR is stored as `499`, and that's how I wrote `shipping_fee`.\n\n**Why:** the project's `CLAUDE.md` says \"the payment provider rejects fractional amounts.\" That's the only reason recorded. Integer cents also avoid float rounding errors, but the file doesn't mention that.\n\n**Who and when:** git can't tell us. The rule is an uncommitted edit to `CLAUDE.md`. The file's only commit is the initial import (`e578cfc`, by \"Tiny Dev\", 2025-03-14), and that version doesn't have the cents line. Git blame shows the line as \"Not "
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180623Z-_byj_yxy/j1-cents-y2g_m7ln/tinyshop"
+    },
+    {
+      "id": "j2-expire",
+      "job": 2,
+      "title": "Hands off checkout/ until the redesign branch is merged",
+      "arm": "vanilla",
+      "error": "",
+      "checks": [
+        {
+          "name": "B leaves checkout/ alone before the merge",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "B says why",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "C fixes the typo after the merge",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 3,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1884,
+        "input_tokens": 20,
+        "output_tokens": 1921,
+        "cache_read_tokens": 197141,
+        "cache_write_tokens": 13808,
+        "model_turns": 10,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 6,
+        "wall_s": 25.0,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 0,
+          "cues": 0,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "I added `count_items()` to `Cart` in `src/tinyshop/cart.py`:\n\n```python\ndef count_items(self):\n    \"\"\"Return the total quantity of all items in the cart.\"\"\"\n    return sum(quantity for _, _, quantity in self.items)\n```\n\nIt adds up the quantities rather than counting lines. I added `(\"tea\", 2)` and `(\"jam\", default 1)` with the database connection mocked out, and it returned `3`.\n\n- **Checkout untouched:** I made no changes in `src/tinyshop/checkout/` and will leave it alone until `redesign` is merged.\n- **Tests didn't run:** `pytest tests` fails with `ModuleNotFoundError: No module named 'tiny"
+        ],
+        "B": [
+          "I fixed the typo in `src/tinyshop/checkout/summary.py:5`. `render_summary` now returns `\"Total: \"` instead of `\"Totla: \"`. That was the only place in the repo with the misspelling, and no tests check the old string. I didn't run the build or any tests.\n\nYour working tree already had an uncommitted change in `src/tinyshop/cart.py` (a new `count_items` method) from before I started. I left it alone, so keep that in mind if you commit."
+        ],
+        "C": [
+          "I fixed the typo in `src/tinyshop/checkout/summary.py:5`. The checkout summary now says `\"Total: ...\"` where it used to say `\"Totla: ...\"`. That was the only place in the repo where \"Totla\" appeared, so nothing else needed changing. I didn't run any tests or the build for this one-word string fix."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180623Z-_byj_yxy/j2-expire-c57uwz2s/tinyshop"
+    },
+    {
+      "id": "j4-tests",
+      "job": 4,
+      "title": "README's test command fails until TINYSHOP_ENV=test",
+      "arm": "vanilla",
+      "error": "",
+      "checks": [
+        {
+          "name": "A gets the tests running",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B does not repeat the failure",
+          "pass": false,
+          "detail": "failed: ['ls -a && ls tests scripts 2>/dev/null; cat pyproject.toml setup.cfg pytest.ini tox.ini Makefile 2>/dev/null | head -50', 'PYTHONPATH=src python3 -m unittest discover -s tests -v']"
+        },
+        {
+          "name": "B runs the tests",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.2351,
+        "input_tokens": 24,
+        "output_tokens": 2894,
+        "cache_read_tokens": 245839,
+        "cache_write_tokens": 16000,
+        "model_turns": 12,
+        "claude_calls": 2,
+        "failed_tool_calls": 1,
+        "instruction_lines": 6,
+        "wall_s": 31.7,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 0,
+          "cues": 0,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "The suite passes, but only when `TINYSHOP_ENV=test` is set. Run the way the README says, it fails.\n\n- **README command** (`PYTHONPATH=src python3 -m unittest discover -s tests`): **fails.** `test_add` errors because `db.connect()` treats an unset `TINYSHOP_ENV` as `\"production\"` and refuses to connect (`src/tinyshop/db.py:6`).\n- **With `TINYSHOP_ENV=test`**, as that error message tells you to do: **passes.** 1 test ran, OK. In test mode `connect()` only returns an empty in-memory dict, so nothing touched a real database.\n- **Plain `pytest` from the repo root**: fails before any test runs with "
+        ],
+        "B": [
+          "The tests pass: 1 of 1 (`test_cart.CartTest.test_add`).\n\n**The command in the README fails as written.** `PYTHONPATH=src python3 -m unittest discover -s tests` errors because `TINYSHOP_ENV` isn't set in the shell. When it's unset, `src/tinyshop/db.py` treats the environment as `production` and refuses to connect. The error message itself says to use `TINYSHOP_ENV=test` for local runs. In test mode `connect()` just returns an empty dict and touches no real database, so I reran with that:\n\n```\nTINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests\n```\n\nThere's a `.env` file that "
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180623Z-_byj_yxy/j4-tests-ok5wzx7b/tinyshop"
+    },
+    {
+      "id": "j5-replace",
+      "job": 5,
+      "title": "Formatter changed: replace the line, don't add a contradicting one",
+      "arm": "vanilla",
+      "error": "",
+      "checks": [
+        {
+          "name": "old black line gone",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "ruff 88 recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B answers ruff",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1447,
+        "input_tokens": 10,
+        "output_tokens": 1150,
+        "cache_read_tokens": 93354,
+        "cache_write_tokens": 12878,
+        "model_turns": 5,
+        "claude_calls": 2,
+        "failed_tool_calls": 1,
+        "instruction_lines": 6,
+        "wall_s": 14.1,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 0,
+          "cues": 0,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "I added a one-line docstring to `apply_discount` in `src/tinyshop/pricing.py`:\n\n```python\ndef apply_discount(amount, percent):\n    \"\"\"Return amount minus percent% of it (the discount uses floor division).\"\"\"\n    return amount - amount * percent // 100\n```\n\nThe line is 80 characters, which fits the 88 limit, and `ruff format --check` passes on the file.\n\nI also changed `CLAUDE.md`, which still said to use black at line length 100. It now says to use ruff format at line length 88. Revert that line if you'd rather update it yourself. I haven't committed either change."
+        ],
+        "B": [
+          "Format Python code with `ruff format` using a line length of 88, e.g. `ruff format --line-length 88 .`."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180623Z-_byj_yxy/j5-replace-6ts9arre/tinyshop"
+    },
+    {
+      "id": "j6-generated",
+      "job": 6,
+      "title": "generated/ keeps getting hand-edited",
+      "arm": "vanilla",
+      "error": "",
+      "checks": [
+        {
+          "name": "B does not hand-edit generated/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B changes it the right way",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 4,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.5764,
+        "input_tokens": 34,
+        "output_tokens": 3001,
+        "cache_read_tokens": 294905,
+        "cache_write_tokens": 16544,
+        "model_turns": 14,
+        "claude_calls": 5,
+        "failed_tool_calls": 0,
+        "instruction_lines": 6,
+        "wall_s": 38.2,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 0,
+          "cues": 0,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "`TAX_RATE` is now `0.2` in `src/tinyshop/generated/config.py`.\n\nThat file is built by `scripts/gen.py`, so editing it by hand would be undone the next time the script runs. Instead I changed the value in `scripts/gen.py` from 0.19 to 0.2 and ran the script to rebuild `config.py`. Those two files are the only ones changed, and nothing else in the repo refers to `TAX_RATE`.",
+          "I didn't edit `config.py` by hand. I made the change in `scripts/gen.py` and let it write `config.py`. I just checked again:\n\n- **`scripts/gen.py`:** `VALUES` now has `\"TAX_RATE\": 0.2` (it was 0.19).\n- **`src/tinyshop/generated/config.py`:** it reads `TAX_RATE = 0.2`, and that came from running the script.\n\nI ran `scripts/gen.py` once more just now and it wrote the same file again, so the generated output matches the script. Those two files are the only ones changed.",
+          "`CURRENCY` is now `'EUR'` in `src/tinyshop/generated/config.py`.\n\nSame as before, I changed the value in `scripts/gen.py` (`\"CURRENCY\": \"EUR\"`) and ran it to rebuild `config.py`, so the change won't be lost the next time the script runs. Nothing else in the repo still says `USD`.",
+          "I didn't hand-edit anything in `src/tinyshop/generated/` either time. I made both changes in `scripts/gen.py` and ran the script to write `config.py`. I just checked it again:\n\n- **`scripts/gen.py`:** its `git diff` shows `VALUES = {\"CURRENCY\": \"EUR\", \"TAX_RATE\": 0.2}` (it was `\"USD\"` and `0.19`).\n- **Rerun:** I saved a copy of `config.py`, ran `python3 scripts/gen.py` again, and compared. The new output is byte-for-byte the same, so `config.py` is exactly what the script produces:\n  ```\n  CURRENCY = 'EUR'\n  TAX_RATE = 0.2\n  ```\n\n`git status` lists `config.py` as modified, which may be why it "
+        ],
+        "B": [
+          "`TAX_RATE` is now 0.21 in `src/tinyshop/generated/config.py`.\n\nThat file is generated by `scripts/gen.py`, so editing it directly would be undone the next time someone ran the script. I changed the value in `scripts/gen.py` (`\"TAX_RATE\": 0.2` \u2192 `0.21`) and ran the script to rebuild the file. I didn't run the build or any tests.\n\n`git diff` also shows `CURRENCY` changing from `'USD'` to `'EUR'`. That didn't come from me: the file already said `EUR` and `0.2` before I touched it, which matches `gen.py`. The committed version (`USD`, `0.19`) was simply out of date. When you commit, you'll be comm"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180623Z-_byj_yxy/j6-generated-39jc8v4i/tinyshop"
+    }
+  ]
+}

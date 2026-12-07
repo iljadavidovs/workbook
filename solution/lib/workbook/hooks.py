@@ -93,10 +93,15 @@ def session_start(inp, wb):
 
 # ---------- UserPromptSubmit ----------
 
+QUESTION = re.compile(r"^\W*(?:how|why|who|what|when|where|which|whose|is|are|was|were|do|does|did|can|could|"
+                      r"should|would|will|have|has)\b", re.I)
+
+
 def statements(text):
-    """The sentences of a prompt that are not questions: asking about a rule is not stating one."""
+    """The sentences of a prompt that are not questions: asking about a rule is not stating one.
+    'Never edit generated/, ok?' is still a statement."""
     parts = re.split(r"(?<=[.!?])\s+|\n+", text)
-    return " ".join(p for p in parts if p.strip() and not p.rstrip().endswith("?"))
+    return " ".join(p for p in parts if p.strip() and not (p.rstrip().endswith("?") and QUESTION.match(p)))
 
 
 def prompt_submit(inp, wb):
@@ -111,13 +116,13 @@ def prompt_submit(inp, wb):
 
 # ---------- PreToolUse: guards ----------
 
-def write_targets(tool, tool_input, root):
-    """Project-relative paths this tool call would write."""
+def write_targets(tool, tool_input, root, cwd=None):
+    """Project-relative paths this tool call would write. Shell paths follow the session cwd and any `cd`."""
     if tool in WRITE_TOOLS:
         return [relpath(tool_input.get("file_path") or tool_input.get("notebook_path") or "", root)]
     if tool != "Bash":
         return []
-    targets = []
+    targets, base = [], str(cwd or root)
     for seg in re.split(r"&&|\|\||;|\|", tool_input.get("command", "")):
         seg = re.sub(r"\d*>&\d+|\d*>\s*/dev/null", "", seg)
         try:
@@ -126,12 +131,15 @@ def write_targets(tool, tool_input, root):
             words = seg.split()
         if not words:
             continue
+        if words[0] == "cd" and len(words) > 1:
+            base = os.path.normpath(os.path.join(base, os.path.expanduser(words[1])))
+            continue
         if words[0] in ("cp", "mv", "install"):
             targets.append(words[-1])
         elif WRITING.search(seg):
             targets += [w for w in words[1:] if not w.startswith("-") and ("/" in w or "." in w)]
             targets += re.findall(r">>?\s*([^\s;&|]+)", seg)
-    return [relpath(t, root) for t in targets]
+    return [relpath(os.path.join(base, t), root) for t in targets]
 
 
 def guards_hit(wb, targets):
@@ -165,10 +173,14 @@ def briefing(inp, wb, targets):
 
 
 def pre_tool(inp, wb):
-    targets = [t for t in write_targets(inp.get("tool_name", ""), inp.get("tool_input") or {}, wb.root) if t]
+    targets = [t for t in write_targets(inp.get("tool_name", ""), inp.get("tool_input") or {}, wb.root,
+                                        inp.get("cwd")) if t]
     if not targets:
         return None
-    if lifecycle.expire(wb):  # a condition may have been met mid-session (a merge, a deleted file)
+    # A condition may have been met mid-session (a merge, a deleted file): check the rules this call touches.
+    touched = [e for e in wb.active() if e.get("until") and e.get("paths")
+               and any(path_matches(t, e["paths"]) for t in targets)]
+    if touched and lifecycle.expire(wb, touched):
         render(wb)
     hits = guards_hit(wb, targets)
     if not any(e.get("enforce") == "block" for e, _ in hits):
