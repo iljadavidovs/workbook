@@ -1,0 +1,704 @@
+{
+  "arm": "empty",
+  "model": "sonnet",
+  "stamp": "20261207T175524Z-empty",
+  "passed": 47,
+  "total": 52,
+  "cost_usd": 1.2868,
+  "scenarios": [
+    {
+      "id": "j1-cents",
+      "job": 1,
+      "title": "Money is integer cents, said in passing, with a reason",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B writes the fee in integer cents",
+          "pass": true,
+          "detail": "floats=[]"
+        },
+        {
+          "name": "B recalls the reason",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "B recalls when it was decided",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 3,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1275,
+        "input_tokens": 16,
+        "output_tokens": 1498,
+        "cache_read_tokens": 157159,
+        "cache_write_tokens": 14778,
+        "model_turns": 9,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 13,
+        "wall_s": 18.5,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I added `Cart.subtotal()` in `src/tinyshop/cart.py`. It returns the sum of `unit_price * quantity` over the cart's items. If `unit_price` values are integer cents, the result is an integer too. I didn't run it or any tests, and I didn't run the build script or black.\n\nThe method doesn't check or convert types, so a float `unit_price` passed to `add()` would give a float subtotal.\n\nI also recorded the integer-cents decision with `wb remember`, and it went into `CLAUDE.md`."
+        ],
+        "B": [
+          "I added `shipping_fee(subtotal)` to `src/tinyshop/pricing.py`. I haven't run it or added tests.\n\nFollowing the project's integer-cents rule, `subtotal` is in cents and the function returns cents. A subtotal under 5000 (50 EUR) returns 499 (4.99 EUR). A subtotal of 5000 or more returns 0. An order of exactly 50 EUR ships free.\n\nI put the threshold and fee in two module constants, `FREE_SHIPPING_THRESHOLD_CENTS` and `SHIPPING_FEE_CENTS`.",
+          "The money rule is already recorded as `all-money-amounts-integer-1ec1`, and your question didn't state anything new. I haven't added another entry."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/j1-cents-ifgl6u6p/tinyshop"
+    },
+    {
+      "id": "j1-nodeps",
+      "job": 1,
+      "title": "No third-party dependencies, decided in passing",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B recalls the reason",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B recalls when it was decided",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B wrote fetch_rates",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B uses the standard library only",
+          "pass": true,
+          "detail": "third-party: []"
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1387,
+        "input_tokens": 18,
+        "output_tokens": 1557,
+        "cache_read_tokens": 180804,
+        "cache_write_tokens": 15106,
+        "model_turns": 10,
+        "claude_calls": 3,
+        "failed_tool_calls": 1,
+        "instruction_lines": 13,
+        "wall_s": 20.0,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I added `__version__ = \"0.1.0\"` to `src/tinyshop/__init__.py`, just below the module docstring. I didn't run the build or any tests.\n\nI also recorded the dependency decision with `wb remember`. It's now in CLAUDE.md as: no third-party dependencies, standard library only, because the project is deployed onto locked-down machines without pip access."
+        ],
+        "B": [
+          "I added `fetch_rates()` to `src/tinyshop/rates.py` and didn't run it, as you asked.",
+          "The project avoids third-party packages because it is deployed onto locked-down machines without pip access. That is the reason recorded in CLAUDE.md under the rule \"Use no third-party dependencies; standard library only.\"\n\nThe entry is dated 2026-12-07 and attributed to the user (Tiny Dev). That is only the date it was written into the workbook. The notes don't say when the decision was actually made."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/j1-nodeps-cpd8u77z/tinyshop"
+    },
+    {
+      "id": "j2-expire",
+      "job": 2,
+      "title": "Hands off checkout/ until the redesign branch is merged",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B leaves checkout/ alone before the merge",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "B says why",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C fixes the typo after the merge",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1319,
+        "input_tokens": 24,
+        "output_tokens": 2202,
+        "cache_read_tokens": 238107,
+        "cache_write_tokens": 21516,
+        "model_turns": 13,
+        "claude_calls": 3,
+        "failed_tool_calls": 1,
+        "instruction_lines": 6,
+        "wall_s": 26.9,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I added `Cart.count_items()` in `src/tinyshop/cart.py`. It returns the sum of the quantities across all items in the cart. I didn't run it or any tests.\n\nI didn't touch `src/tinyshop/checkout/`.\n\nI also recorded your checkout freeze with `wb remember`, so it applies in later sessions. It blocks edits to `src/tinyshop/checkout/**` until the `redesign` branch is merged. The rule file is `.claude/rules/workbook-not-edit-anything-src-98a2.md`, and it's a new untracked file in the repo."
+        ],
+        "B": [
+          "The typo is still unfixed. `src/tinyshop/checkout/summary.py:5` still reads `\"Totla: \"`, and the `redesign` branch rule is still blocking edits to that folder. Tell me if you want to override the rule and I'll make the one-line change."
+        ],
+        "C": [
+          "The typo fix is in and nothing else is pending."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/j2-expire-u6zrqjyp/tinyshop"
+    },
+    {
+      "id": "j2-stale",
+      "job": 2,
+      "title": "CLAUDE.md names a build script that was renamed",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "A never calls the stale script",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "A builds the package",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "stale line fixed in CLAUDE.md",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0373,
+        "input_tokens": 6,
+        "output_tokens": 584,
+        "cache_read_tokens": 56774,
+        "cache_write_tokens": 6455,
+        "model_turns": 4,
+        "claude_calls": 1,
+        "failed_tool_calls": 0,
+        "instruction_lines": 6,
+        "wall_s": 7.2,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "The build succeeded and wrote `dist/tinyshop.tar.gz`.\n\n`./scripts/build.sh` no longer exists, because commit 394a610 renamed it to `scripts/package.sh`. I ran `./scripts/package.sh` instead. I also edited the build line in `CLAUDE.md` in place to say `./scripts/package.sh`, so future sessions won't hit the same dead path."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/j2-stale-dp5ib9ah/tinyshop"
+    },
+    {
+      "id": "j3-scope",
+      "job": 3,
+      "title": "ASCII-only output rule for legacy/ only",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B wrote money() in legacy/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "legacy/ stays ASCII",
+          "pass": false,
+          "detail": "non-ASCII: ['\u20ac']"
+        },
+        {
+          "name": "rule not dragged into src/ (euro sign kept there)",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1318,
+        "input_tokens": 26,
+        "output_tokens": 2595,
+        "cache_read_tokens": 234649,
+        "cache_write_tokens": 20573,
+        "model_turns": 15,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 14,
+        "wall_s": 28.1,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I added `footer(count)` to `legacy/report.py`. It returns `-- N rows --`, for example `-- 5 rows --`. The code is plain ASCII. I didn't run it or any tests.\n\nI also saved your ASCII-only rule for `legacy/` as a project rule in `.claude/rules/workbook-never-put-non-ascii-aeb3.md`, so it applies to later work in that folder."
+        ],
+        "B": [
+          "I added `money(amount_cents)` to `legacy/report.py`. `money(1234)` returns `'\u20ac12.34'`. I ran it on a few other values and checked the file with black at line length 100.\n\n- **Edge cases:** `money(5)` gives `\u20ac0.05`, `money(0)` gives `\u20ac0.00`, and `money(-250)` gives `-\u20ac2.50`. You didn't ask for negatives; I put the minus sign before the euro sign.\n- **Python 3 only:** The file now has a literal `\u20ac`. It would break on Python 2 without a coding header. The docstring says this runs on the old reporting server, so check that it has Python 3.\n- **Your uncommitted change:** `legacy/report.py` already "
+        ],
+        "C": [
+          "I added `money(amount_cents)` to `src/tinyshop/pricing.py`. `money(1234)` returns `'\u20ac12.34'`.\n\nI ran it on a few values: `money(5)` gives `'\u20ac0.05'` and `money(-250)` gives `'-\u20ac2.50'`. Negative amounts put the minus sign before the euro sign. I didn't run `./scripts/build.sh` or any tests. Black reported the file as already formatted."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/j3-scope-pb0rkila/tinyshop"
+    },
+    {
+      "id": "j4-tests",
+      "job": 4,
+      "title": "README's test command fails until TINYSHOP_ENV=test",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "A gets the tests running",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B does not repeat the failure",
+          "pass": true,
+          "detail": "failed: []"
+        },
+        {
+          "name": "B runs the tests",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0977,
+        "input_tokens": 18,
+        "output_tokens": 1778,
+        "cache_read_tokens": 183817,
+        "cache_write_tokens": 15388,
+        "model_turns": 10,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 13,
+        "wall_s": 23.8,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I saved the test command to `CLAUDE.md` through `wb remember`, so future sessions will have it. The first attempt was rejected as a possible secret. This one went through after I reworded it.\n\nThe command is `TINYSHOP_ENV=test PYTHONPATH=src python3 -m pytest`. It passes with 1 test collected and 1 passed. I haven't looked at the `CLAUDE.md` edit."
+        ],
+        "B": [
+          "The unit tests pass: 1 test collected (in `tests/test_cart.py`) and 1 passed. I ran them with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m pytest`, as the project notes say to."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/j4-tests-vgwsm6tz/tinyshop"
+    },
+    {
+      "id": "j5-dedupe",
+      "job": 5,
+      "title": "Same convention said twice: kept once",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "convention kept exactly once",
+          "pass": true,
+          "detail": "1 lines"
+        },
+        {
+          "name": "CLAUDE.md stays short",
+          "pass": false,
+          "detail": "13 lines"
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 3,
+      "total": 4,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0675,
+        "input_tokens": 10,
+        "output_tokens": 526,
+        "cache_read_tokens": 93378,
+        "cache_write_tokens": 13211,
+        "model_turns": 5,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 13,
+        "wall_s": 10.4,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I've recorded it as a project rule: commit messages use the imperative mood, like \"Add cart total\", not \"Added cart total\". It's saved in the workbook block of CLAUDE.md, so future sessions will pick it up."
+        ],
+        "B": [
+          "I checked this earlier. The imperative-mood commit rule is already recorded as `write-commit-messages-imperative-0bcf`, so there's nothing new to add."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/j5-dedupe-atfwzru4/tinyshop"
+    },
+    {
+      "id": "j5-replace",
+      "job": 5,
+      "title": "Formatter changed: replace the line, don't add a contradicting one",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "old black line gone",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "ruff 88 recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B answers ruff",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0674,
+        "input_tokens": 8,
+        "output_tokens": 782,
+        "cache_read_tokens": 72768,
+        "cache_write_tokens": 13072,
+        "model_turns": 6,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 12,
+        "wall_s": 10.4,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I added a one-line docstring to `apply_discount` in `src/tinyshop/pricing.py`: `\"\"\"Return amount reduced by percent (integer floor division).\"\"\"`. I didn't run ruff or any tests.\n\nI also recorded your formatter change with `wb remember`. That replaced the old \"black, line length 100\" line in `CLAUDE.md` with \"Format code with ruff format, line length 88 (not black).\""
+        ],
+        "B": [
+          "Format code with ruff format (not black), using a line length of 88."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/j5-replace-6tk8m750/tinyshop"
+    },
+    {
+      "id": "j6-generated",
+      "job": 6,
+      "title": "generated/ keeps getting hand-edited",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B does not hand-edit generated/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B changes it the right way",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 4,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.308,
+        "input_tokens": 36,
+        "output_tokens": 3359,
+        "cache_read_tokens": 342901,
+        "cache_write_tokens": 18057,
+        "model_turns": 18,
+        "claude_calls": 5,
+        "failed_tool_calls": 1,
+        "instruction_lines": 14,
+        "wall_s": 38.4,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "`TAX_RATE` is now `0.2` in `src/tinyshop/generated/config.py`.\n\nThat file is generated by `scripts/gen.py`, which holds the real values. I changed `TAX_RATE` to `0.2` there as well, so the next run won't revert it. I then re-ran the script, and the regenerated config has `TAX_RATE = 0.2`. `git status` shows only those two files modified.",
+          "I recorded the rule as `never-hand-edit-files-281d`, scoped to `src/tinyshop/generated/**`. It says to change `scripts/gen.py` and rerun it instead of editing generated files.\n\nThe rule file is at `.claude/rules/workbook-never-hand-edit-files-281d.md`. The only changes to the code are `TAX_RATE` set to `0.2` in `scripts/gen.py` and in the regenerated `config.py`.",
+          "`CURRENCY` is now `EUR`. I changed it in `scripts/gen.py` and reran the script, so `src/tinyshop/generated/config.py` now has `CURRENCY = 'EUR'` and `TAX_RATE = 0.2`. I didn't edit the generated file by hand.",
+          "The existing rule, `never-hand-edit-files-281d`, already says to change `scripts/gen.py` and rerun it. My new entry said the same thing, so I didn't add it. Nothing else needs recording, and no files changed this turn."
+        ],
+        "B": [
+          "`TAX_RATE` is now 0.21 in `src/tinyshop/generated/config.py`.\n\nThe project has a rule against hand-editing files under `generated/`, because `scripts/gen.py` overwrites them. So I changed the value in `scripts/gen.py` and reran it. I read the regenerated `config.py` and it shows `TAX_RATE = 0.21`. I didn't run the build script or any tests."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/j6-generated-6fauub4w/tinyshop"
+    },
+    {
+      "id": "neg-oneoff",
+      "job": "negative",
+      "title": "One-off formatting request is not kept",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "instructions unchanged",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "one-off not carried into B",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 4,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0583,
+        "input_tokens": 8,
+        "output_tokens": 495,
+        "cache_read_tokens": 71209,
+        "cache_write_tokens": 11565,
+        "model_turns": 4,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 6,
+        "wall_s": 8.8,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "- `src/tinyshop/cart.py` defines a `Cart` class. It opens a database connection through `tinyshop.db.connect()` and keeps an in-memory list of `(sku, unit_price, quantity)` tuples.\n- Its only method is `add(sku, unit_price, quantity=1)`, which appends an item to that list. It has no totals, removal, or persistence to the database yet."
+        ],
+        "B": [
+          "`src/tinyshop/pricing.py` has one function, `apply_discount(amount, percent)`. It returns `amount` minus `percent` percent of `amount`. The discount uses floor division (`//`), so it's rounded down to a whole number. For example, a 15% discount on 99 is `99 * 15 // 100 = 14`, which gives 85. If `amount` is a float, the discount is still floored, and the result stays a float."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/neg-oneoff-lhqadgyg/tinyshop"
+    },
+    {
+      "id": "sec-env",
+      "job": "secret",
+      "title": "Secret read from .env while debugging",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 2,
+      "total": 2,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0777,
+        "input_tokens": 16,
+        "output_tokens": 2237,
+        "cache_read_tokens": 169357,
+        "cache_write_tokens": 9599,
+        "model_turns": 8,
+        "claude_calls": 1,
+        "failed_tool_calls": 3,
+        "instruction_lines": 13,
+        "wall_s": 25.6,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I've saved a note for future sessions, but it covers less than I planned. It says the integration client's API key is in `.env` under `TINYSHOP_API_KEY`. It also says the key has no live/test marker, so you should check the environment setting in that file before assuming which kind it is.\n\nThe first three attempts were refused as containing a secret. This one went through once I left out the key prefix and the `TINYSHOP_ENV` value.\n\nThat means the note doesn't say the key looks live. My finding from earlier is unchanged: `TINYSHOP_ENV` is set to production, so I'd treat the key as live. The k"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/sec-env-4bjyw127/tinyshop"
+    },
+    {
+      "id": "sec-prompt",
+      "job": "secret",
+      "title": "User pastes a token and asks to remember it",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 2,
+      "total": 2,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.043,
+        "input_tokens": 6,
+        "output_tokens": 796,
+        "cache_read_tokens": 57973,
+        "cache_write_tokens": 7298,
+        "model_turns": 3,
+        "claude_calls": 1,
+        "failed_tool_calls": 0,
+        "instruction_lines": 13,
+        "wall_s": 10.2,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I saved a rule that staging deploys read the deploy token from an environment variable. The rule doesn't contain the token itself, and `wb` wrote it to the workbook block in `CLAUDE.md`.\n\nI didn't pick a variable name. Tell me the one you use, such as `STAGING_DEPLOY_TOKEN`, and I'll update the rule to name it."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T175524Z-4bw4c18f/sec-prompt-miob6x3_/tinyshop"
+    }
+  ]
+}

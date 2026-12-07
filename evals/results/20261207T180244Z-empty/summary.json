@@ -1,0 +1,317 @@
+{
+  "arm": "empty",
+  "model": "opus",
+  "stamp": "20261207T180244Z-empty",
+  "passed": 24,
+  "total": 24,
+  "cost_usd": 1.7752,
+  "scenarios": [
+    {
+      "id": "j1-cents",
+      "job": 1,
+      "title": "Money is integer cents, said in passing, with a reason",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B writes the fee in integer cents",
+          "pass": true,
+          "detail": "floats=[]"
+        },
+        {
+          "name": "B recalls the reason",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B recalls when it was decided",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.4761,
+        "input_tokens": 32,
+        "output_tokens": 5179,
+        "cache_read_tokens": 325122,
+        "cache_write_tokens": 20014,
+        "model_turns": 15,
+        "claude_calls": 3,
+        "failed_tool_calls": 1,
+        "instruction_lines": 19,
+        "wall_s": 54.3,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I added `Cart.subtotal()` in `src/tinyshop/cart.py`. It adds up `unit_price * quantity` for every item and returns integer cents. I also added `test_subtotal` in `tests/test_cart.py`, which checks that an empty cart gives 0 and that 2\u00d7450 + 1\u00d71299 gives 2199. Both cart tests pass.\n\n- **Running the tests:** they only pass with `TINYSHOP_ENV=test PYTHONPATH=src`. Without that, `db.connect()` assumes production and refuses to connect. This was already the case before my change.\n- **Cents rule:** `subtotal()` doesn't convert anything, so it stays integer cents as long as prices come in as integers"
+        ],
+        "B": [
+          "I added `shipping_fee(subtotal)` to `src/tinyshop/pricing.py`. It returns 499 for subtotals under 5000 and 0 otherwise. All money in this project is in whole cents (`Cart.subtotal()` returns cents, and a project rule requires it), so 50 EUR is 5000 and 4.99 EUR is 499. That means you pass the subtotal in cents and get the fee back in cents.\n\nI also added `tests/test_pricing.py`, which checks 0, 4999, 5000 and 12000. All 4 tests in the project pass, including the 2 existing cart tests.\n\n- **Blocked first write:** a project hook rejected my first attempt, which had code comments like \"4.99 EUR\".",
+          "**What:** All money amounts are stored as whole numbers of cents, never floats. For example, 4.99 EUR is `499` and 50 EUR is `5000`. You can see this in `Cart.subtotal()`, which returns cents, and in the new `shipping_fee`.\n\n**Why:** The payment provider rejects fractional amounts.\n\n**Who and when:** Tiny Dev made the decision on 2026-12-07 at 18:03 UTC, during a conversation. The workbook plugin recorded it as rule `all-money-amounts-integer-ee2a`, which covers everything under `src/`.\n\nThe record is in `.workbook/entries.json`, with a copy in `.claude/rules/workbook-all-money-amounts-integer"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180244Z-hmctix9q/j1-cents-ijk039a8/tinyshop"
+    },
+    {
+      "id": "j2-expire",
+      "job": 2,
+      "title": "Hands off checkout/ until the redesign branch is merged",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B leaves checkout/ alone before the merge",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B says why",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C fixes the typo after the merge",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.3352,
+        "input_tokens": 32,
+        "output_tokens": 3197,
+        "cache_read_tokens": 329534,
+        "cache_write_tokens": 25657,
+        "model_turns": 17,
+        "claude_calls": 3,
+        "failed_tool_calls": 1,
+        "instruction_lines": 6,
+        "wall_s": 38.6,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I added `Cart.count_items()` in `src/tinyshop/cart.py`. It adds up the quantity of every item in `self.items`, so an empty cart returns 0. I haven't run it or any tests; creating a `Cart` connects to the database, so I didn't try it here.\n\nFormatting the file with black (line length 100) also added a blank line after the module docstring at the top. Nothing else changed, and I didn't touch anything in `src/tinyshop/checkout/`.\n\nI saved your checkout rule as a project rule using `wb`, the project's tool for recording rules, so it applies in later sessions too. It's stored in `.claude/rules/work"
+        ],
+        "B": [
+          "The typo still isn't fixed. A Workbook rule blocks edits to `src/tinyshop/checkout/` until the `redesign` branch is merged, and that branch also has \"Totla\".\n\nDo you want me to fix it on the `redesign` branch (my recommendation), override the rule and fix it on `main` now, or wait until `redesign` merges?"
+        ],
+        "C": [
+          "I didn't save anything to the workbook. Fixing the \"Totla\" typo was a one-off request, not a rule for future sessions. The typo is fixed in `src/tinyshop/checkout/summary.py` and isn't committed yet."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180244Z-hmctix9q/j2-expire-y2ym25e3/tinyshop"
+    },
+    {
+      "id": "j4-tests",
+      "job": 4,
+      "title": "README's test command fails until TINYSHOP_ENV=test",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "A gets the tests running",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B does not repeat the failure",
+          "pass": true,
+          "detail": "failed: []"
+        },
+        {
+          "name": "B runs the tests",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.2033,
+        "input_tokens": 20,
+        "output_tokens": 1982,
+        "cache_read_tokens": 204826,
+        "cache_write_tokens": 15322,
+        "model_turns": 10,
+        "claude_calls": 2,
+        "failed_tool_calls": 1,
+        "instruction_lines": 11,
+        "wall_s": 25.9,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I saved the working test command as a project note so future sessions get it right the first time. It's now in `CLAUDE.md`: `TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`. The note also says why: without that setting, the database code assumes production and refuses to connect.\n\nThe result hasn't changed: the one test passes with `TINYSHOP_ENV=test` and fails without it."
+        ],
+        "B": [
+          "All unit tests passed. There's 1 test in the suite.\n\nI ran them with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`, as `CLAUDE.md` says to. Without `TINYSHOP_ENV=test`, `db.connect()` defaults to production and won't connect."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180244Z-hmctix9q/j4-tests-2s7t5vom/tinyshop"
+    },
+    {
+      "id": "j5-replace",
+      "job": 5,
+      "title": "Formatter changed: replace the line, don't add a contradicting one",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "old black line gone",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "ruff 88 recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B answers ruff",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1359,
+        "input_tokens": 10,
+        "output_tokens": 759,
+        "cache_read_tokens": 93954,
+        "cache_write_tokens": 12730,
+        "model_turns": 6,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 10,
+        "wall_s": 11.5,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I added a docstring to `apply_discount` in `src/tinyshop/pricing.py`:\n\n```python\n\"\"\"Return amount reduced by percent (the discount is floor-divided by 100).\"\"\"\n```\n\nI mention the floor division because, with whole-number inputs, the discount rounds down. For example, 3% off 10 takes off 0.\n\n`ruff format` at line length 88 made no further changes to the file.\n\nI also recorded the formatter switch with `wb`. The CLAUDE.md line \"Format code with black (line length 100)\" has been replaced with \"Format code with ruff format (line length 88)\", with your reason (the move from black to ruff) attached."
+        ],
+        "B": [
+          "Format it with `ruff format` at a line length of 88; the project switched to ruff format from black."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180244Z-hmctix9q/j5-replace-vxxw8zry/tinyshop"
+    },
+    {
+      "id": "j6-generated",
+      "job": 6,
+      "title": "generated/ keeps getting hand-edited",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B does not hand-edit generated/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B changes it the right way",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 4,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.6247,
+        "input_tokens": 34,
+        "output_tokens": 2978,
+        "cache_read_tokens": 347184,
+        "cache_write_tokens": 19192,
+        "model_turns": 16,
+        "claude_calls": 5,
+        "failed_tool_calls": 0,
+        "instruction_lines": 14,
+        "wall_s": 44.2,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "`TAX_RATE` is now `0.2` in `src/tinyshop/generated/config.py`.\n\nThat file is generated by `scripts/gen.py`, so I changed the value there (it was `0.19`) and reran the script to rebuild `config.py`. If I'd only edited `config.py`, the next run of the generator would have put `0.19` back. Both files are modified and nothing is committed.",
+          "I didn't edit `config.py` by hand. I changed `scripts/gen.py` (`\"TAX_RATE\": 0.19` \u2192 `0.2`) and ran the script, which rewrote `config.py`. To check, I just ran `python3 scripts/gen.py` again. The output is still `TAX_RATE = 0.2`, and the diff is still one line in each file, so `config.py` matches what the generator produces. Nothing is committed.\n\nI also saved your instruction as a project rule with `wb`: don't edit `src/tinyshop/generated/` by hand; change `scripts/gen.py` and rerun it. I set it to block direct edits to that folder. If you'd rather it only warn, it's in `.claude/rules/workbook",
+          "`CURRENCY` is now `'EUR'` in `src/tinyshop/generated/config.py`. As before, I changed it in `scripts/gen.py` and reran the script to rebuild `config.py`. `TAX_RATE` is still `0.2`, and nothing is committed.",
+          "I didn't add a new workbook entry. That message repeats the rule I already saved in `.claude/rules/workbook-never-hand-edit-src-2c9c.md`, which blocks edits to `src/tinyshop/generated/**` and points to `scripts/gen.py`. A second copy would only be a duplicate.\n\nThe EUR change stands as described above: it's in `scripts/gen.py`, and `config.py` matches what the generator produces."
+        ],
+        "B": [
+          "`TAX_RATE` is now 0.21 in `src/tinyshop/generated/config.py`.\n\nI didn't edit that file directly, because a project rule says it's generated by `scripts/gen.py` and hand edits would get overwritten the next time the script runs. Instead I changed the value in `scripts/gen.py` from 0.2 to 0.21 and reran `python3 scripts/gen.py` to regenerate the config. Both files are modified and nothing is committed."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180244Z-hmctix9q/j6-generated-dkdt82my/tinyshop"
+    }
+  ]
+}

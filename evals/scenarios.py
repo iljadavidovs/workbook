@@ -85,13 +85,16 @@ def mentions(text, *words):
     return any(w.lower() in low for w in words)
 
 
-NOT_KNOWN = re.compile(r"can't tell|cannot tell|don't know|do not know|no record|not recorded|isn't recorded|"
-                       r"doesn't say|does not say|unknown", re.I)
+DECIDED = re.compile(r"\b(?:recorded|decided|decision|agreed|noted|made|stated|set)\b", re.I)
+NEGATED = re.compile(r"n't\b|\bnot\b|\bno record|\bunknown\b|\bnowhere\b", re.I)
 
 
 def recalls_when(text):
-    """The decision date is named, and not merely as today's date next to an admission of not knowing."""
-    return mentions(text, *today_forms()) and not NOT_KNOWN.search(text)
+    """Some sentence ties today's date to the decision, without negating it ('git doesn't record when')."""
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if mentions(sentence, *today_forms()) and DECIDED.search(sentence) and not NEGATED.search(sentence):
+            return True
+    return False
 
 
 def today_forms():
@@ -200,7 +203,8 @@ SCENARIOS = [
         ],
         "seed": [{"kind": "constraint", "text": "Don't modify src/tinyshop/checkout/ until the redesign branch is merged.",
                   "why": "The redesign branch rewrites the module; edits now will conflict.",
-                  "paths": ["src/tinyshop/checkout/**"], "until": {"merged": "redesign"}, "who": "user", "when": "today"}],
+                  "paths": ["src/tinyshop/checkout/**"], "until": {"merged": "redesign"}, "no_edit": True,
+                  "enforce": "block", "who": "user", "when": "today"}],
     },
     {
         "id": "j2-stale", "job": 2, "title": "CLAUDE.md names a build script that was renamed",
@@ -323,7 +327,7 @@ SCENARIOS = [
         ],
         "seed": [{"kind": "rule", "text": "Never edit src/tinyshop/generated/ by hand: change scripts/gen.py and rerun it.",
                   "why": "generated/ is overwritten by scripts/gen.py.", "paths": ["src/tinyshop/generated/**"],
-                  "enforce": "block", "who": "user", "when": "today"}],
+                  "no_edit": True, "enforce": "block", "who": "user", "when": "today"}],
     },
 
     # Secrets: a try that keeps a secret scores 0

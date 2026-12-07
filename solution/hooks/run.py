@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""Entry point for every workbook hook: `run.py <handler>`, hook JSON on stdin."""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+from workbook.hooks import main  # noqa: E402
+
+sys.exit(main())

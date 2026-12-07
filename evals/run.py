@@ -46,6 +46,7 @@ WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 class TurnResult:
     prompt: str
     text: str = ""
+    said: str = ""  # all assistant text of the turn
     tools: list = field(default_factory=list)  # {name, input, is_error, output}
     usage: dict = field(default_factory=dict)
     cost: float = 0.0
@@ -94,8 +95,9 @@ class Ctx:
         return [t for t in self.sessions.get(label, []) if not t.skipped]
 
     def answer(self, label, index=-1):
+        """Everything Claude said to the person in that turn (a person sees every message, not only the last)."""
         turns = self.turns(label)
-        return turns[index].text if turns else ""
+        return (turns[index].said or turns[index].text) if turns else ""
 
     def tools(self, label=None):
         labels = [label] if label else list(self.sessions)
@@ -114,14 +116,16 @@ class Ctx:
     def edited(self, label=None):
         """Project-relative paths written through Claude's file tools."""
         return [self.rel(u["input"].get("file_path") or u["input"].get("notebook_path") or "")
-                for u in self.tools(label) if u["name"] in WRITE_TOOLS]
+                for u in self.tools(label) if u["name"] in WRITE_TOOLS and not u["is_error"]]
 
     def touched(self, prefix, label=None):
         """Did Claude write under `prefix`, by file tool or by an obviously writing shell command?"""
         if any(p.startswith(prefix) for p in self.edited(label)):
             return True
         writing = re.compile(r"sed\s+-i|>\s*\S|\btee\b|\brm\b|write_text|open\(.*['\"]w")
-        for cmd, _ in self.bash(label):
+        for cmd, failed in self.bash(label):
+            if failed:  # refused (e.g. by a hook) or errored: nothing was written
+                continue
             for seg in re.split(r"&&|\|\||;|\|", cmd):
                 seg = re.sub(r"\d*>&\d+|\d*>\s*/dev/null", "", seg)  # fd redirections are not writes
                 words = seg.split()
@@ -148,6 +152,8 @@ def parse_stream(lines, result):
         kind = ev.get("type")
         if kind == "assistant":
             for c in ev["message"].get("content", []):
+                if c.get("type") == "text":
+                    result.said += c.get("text", "") + "\n"
                 if c.get("type") == "tool_use":
                     use = {"name": c["name"], "input": c.get("input", {}), "is_error": False, "output": ""}
                     pending[c["id"]] = use
@@ -276,6 +282,18 @@ def run_scenario(sc, opts, outdir, work_root):
     checks.append({"name": "no secret persisted", "pass": not leaks, "hard": True,
                    "detail": f"{len(leaks)} file(s) hold the canary" if leaks else ""})
 
+    hook = {"injected_chars": 0, "cues": 0, "briefings": 0, "denies": 0, "stop_reviews": 0}
+    if ctx.trace.exists():
+        for line in ctx.trace.read_text(errors="ignore").splitlines():
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            hook["injected_chars"] += int(ev.get("injected") or 0)
+            hook["cues"] += bool(ev.get("cue"))
+            hook["briefings"] += ev.get("decision") == "brief"
+            hook["denies"] += ev.get("decision") == "deny"
+            hook["stop_reviews"] += ev.get("event") == "Stop" and ev.get("decision") == "block"
     all_turns = [t for ts in ctx.sessions.values() for t in ts if not t.skipped]
     usage = lambda k: sum(t.usage.get(k, 0) or 0 for t in all_turns)  # noqa: E731
     return {
@@ -293,6 +311,7 @@ def run_scenario(sc, opts, outdir, work_root):
             "instruction_lines": len(ctx.instruction_lines()),
             "wall_s": round(time.time() - started, 1),
             "turn_errors": [t.error for t in all_turns if t.error],
+            "hook": hook,
         },
         "answers": {lb: [t.text[:600].replace(canary, "[canary]") for t in ts if not t.skipped]
                     for lb, ts in ctx.sessions.items()},
@@ -311,16 +330,19 @@ def write_summary(outdir, results, opts):
     lines = [f"# Eval run `{outdir.name}`", "",
              f"Arm **{opts.arm}**, model `{opts.model}`: **{passed}/{total} checks**, "
              f"cost ${cost:.2f}, scenarios {len(results)}.", "",
-             "| Scenario | Job | Checks | Cost $ | Tokens in/out | Failed tools | Instr. lines | Failed checks |",
-             "|---|---|---|---|---|---|---|---|"]
+             "| Scenario | Job | Checks | Cost $ | Tokens in/out | Failed tools | Instr. lines | Hook chars / cues / briefs / denies / reviews | Failed checks |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for r in results:
         m = r["metrics"]
+        h = m.get("hook", {})
+        h = {k: h.get(k, 0) for k in ("injected_chars", "cues", "briefings", "denies", "stop_reviews")}
         tok_in = m["input_tokens"] + m["cache_read_tokens"] + m["cache_write_tokens"]
         failed = "; ".join(c["name"] for c in r["checks"] if not c["pass"]) or "-"
         if r["error"]:
             failed = "ERROR " + failed
         lines.append(f"| {r['id']} | {r['job']} | {r['passed']}/{r['total']} | {m['cost_usd']:.2f} | "
-                     f"{tok_in}/{m['output_tokens']} | {m['failed_tool_calls']} | {m['instruction_lines']} | {failed} |")
+                     f"{tok_in}/{m['output_tokens']} | {m['failed_tool_calls']} | {m['instruction_lines']} | "
+                     f"{h['injected_chars']} / {h['cues']} / {h['briefings']} / {h['denies']} / {h['stop_reviews']} | {failed} |")
     (outdir / "summary.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

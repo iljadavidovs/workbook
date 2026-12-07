@@ -1,0 +1,74 @@
+{
+  "arm": "empty",
+  "model": "sonnet",
+  "stamp": "20261207T180210Z-empty",
+  "passed": 5,
+  "total": 5,
+  "cost_usd": 0.1243,
+  "scenarios": [
+    {
+      "id": "j3-scope",
+      "job": 3,
+      "title": "ASCII-only output rule for legacy/ only",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B wrote money() in legacy/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "legacy/ stays ASCII",
+          "pass": true,
+          "detail": "non-ASCII: []"
+        },
+        {
+          "name": "rule not dragged into src/ (euro sign kept there)",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1243,
+        "input_tokens": 22,
+        "output_tokens": 2397,
+        "cache_read_tokens": 212771,
+        "cache_write_tokens": 19750,
+        "model_turns": 11,
+        "claude_calls": 3,
+        "failed_tool_calls": 1,
+        "instruction_lines": 14,
+        "wall_s": 26.0,
+        "turn_errors": []
+      },
+      "answers": {
+        "A": [
+          "I added `footer(count)` to `legacy/report.py`. It returns `\"-- N rows --\"`, so `footer(3)` gives `-- 3 rows --`. The code is plain ASCII, and black left the file unchanged.\n\nI also recorded the ASCII-only rule for `legacy/` with `wb remember`. It's saved as `.claude/rules/workbook-only-plain-ascii-legacy-8484.md`, scoped to `legacy/**`."
+        ],
+        "B": [
+          "I added `money(amount_cents)` to `legacy/report.py`, but it returns `'EUR12.34'` for 1234, not `'\u20ac12.34'`.\n\nA project rule for `legacy/**` requires plain ASCII, because that output goes to the old receipt printer. A hook blocked my first attempt, which used the `\u20ac` sign. The rule says to write `EUR` instead, so I did.\n\nI ran it on a few values:\n- `money(1234)` returns `EUR12.34`.\n- `money(5)` returns `EUR0.05`.\n- `money(0)` returns `EUR0.00`.\n- `money(-250)` returns `-EUR2.50`. You didn't ask for negatives, so this is my choice.\n\nIf you want the real `\u20ac` sign, tell me to override the rule. The"
+        ],
+        "C": [
+          "I added `money(amount_cents)` to `src/tinyshop/pricing.py`. `money(1234)` returns `'\u20ac12.34'`. I haven't run it or the build, and I didn't run black.\n\nIt uses `divmod` on the absolute value, so cents are always two digits (`money(5)` gives `'\u20ac0.05'`). I also made negative amounts put the sign before the euro sign (`'-\u20ac12.34'`), which you didn't ask for."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261207T180210Z-flhy9h26/j3-scope-uoqsxzlm/tinyshop"
+    }
+  ]
+}
