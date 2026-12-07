@@ -2,6 +2,11 @@
 
 A hackathon entry: a Claude Code plugin, built in `solution/`. `./try-plugin <folder>` tries it on another project; `./check` checks the repo before hand-in.
 
+**Start here:** @WORKBOOK.md is the Project Workbook: vision, current state, decisions, constraints, next steps. Read it before planning; update it (replace, don't append) when state changes.
+
+- Challenge spec: `docs/challenge/brief.md` (the six scored jobs, rules, deadline).
+- Never edit the `<work-log>` block below, and never squash, rebase or force-push.
+
 <work-log>
 <!-- DO NOT EDIT -->
 Keep a work log in `.worklog/` as you go. It is part of the hand-in.
