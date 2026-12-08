@@ -123,7 +123,9 @@ class RememberTest(Project):
     def test_two_line_replacements_in_one_file(self):
         p = self.root / "CLAUDE.md"
         p.write_text("# demo\n\n- Format with black.\n- Lint with flake8.\n- Keep me.\n")
-        code, out = self.wb("remember", "Format and lint with ruff.", "--replaces", "CLAUDE.md:3", "--replaces", "CLAUDE.md:4")
+        from workbook.render import line_digest
+        refs = [f"CLAUDE.md:{n}#{line_digest(t)}" for n, t in ((3, "- Format with black."), (4, "- Lint with flake8."))]
+        code, out = self.wb("remember", "Format and lint with ruff.", "--replaces", refs[0], "--replaces", refs[1])
         self.assertEqual(code, 0, out)
         md = p.read_text()
         self.assertNotIn("black", md)

@@ -116,8 +116,9 @@ def session_start(inp, wb):
     expose_wb()
     if inp.get("source", "startup") == "startup":
         wb.journal("session", session=inp.get("session_id", ""))
-    report = lifecycle.session_report(wb)
+    report = lifecycle.session_report(wb, journal_offers=True)
     with wb.lock():
+        wb._load()  # what other sessions recorded meanwhile
         changed = render(wb)
     trace("SessionStart", source=inp.get("source"), injected=len(report), rendered=changed)
     return context("SessionStart", report) if report else None
@@ -389,7 +390,10 @@ def pre_tool(inp, wb):
     # A condition may have been met mid-session (a merge, a deleted file): check the rules this call touches.
     touched = [e for e in wb.active() if e.get("until") and e.get("paths") and applies(e, targets) is not None]
     if touched and not wb.damaged:
-        lifecycle.expire(wb, touched)
+        try:
+            lifecycle.expire(wb, touched)
+        except Exception as exc:  # the guard decision below must still be made (fail closed, not open)
+            trace("error", handler="pre-tool expire", error=repr(exc)[:200])
     note_applied(inp, wb, targets)
     session = inp.get("session_id", "")
     allowed = allowed_ids(wb, session)

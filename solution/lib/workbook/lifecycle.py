@@ -7,7 +7,15 @@ import re
 from datetime import datetime, timezone
 
 from .core import file_seen, git, git_ok, literal_prefix, now, path_matches
-from .render import human_lines, instruction_files
+from .render import human_lines, instruction_files, orphan_marker
+
+
+def render_orphan(root):
+    p = root / "CLAUDE.md"
+    try:
+        return p.is_file() and orphan_marker(p.read_text(errors="ignore"))
+    except OSError:
+        return False
 
 
 def branch_tip(root, branch):
@@ -69,7 +77,7 @@ def condition_met(root, entry):
         tip, ref = branch_tip(root, branch)
         if not into or (tip and not u.get("tip")):
             return None  # unknown base, or first sighting of a new branch: `expire` takes a snapshot
-        if tip and (u.get("ahead", 0) > 0 or tip != u.get("tip")):
+        if tip and u.get("ahead", 0) > 0:  # it had commits of its own (seen by some check), now in the base
             how = integrated(root, tip, into)
             if how:
                 return f"branch `{ref}` is {how} into `{into}`"
@@ -88,11 +96,27 @@ def condition_met(root, entry):
     return None
 
 
+def ahead_of(root, into, tip):
+    """Commits on `tip` that the base branch does not have (0 if unknown)."""
+    for ref in [into, f"origin/{into}"]:
+        n = (git(root, "rev-list", "--count", f"{ref}..{tip}") or "").strip()
+        if n.isdigit():
+            return int(n)
+    return 0
+
+
 def needs_review(root, entry):
-    """An until-condition git cannot settle either way (the branch was deleted before it had its own commits)."""
+    """An until-condition git cannot settle either way: the branch is gone, or moved into the base, without any check
+    having seen commits of its own on it (created and merged between two sessions, or fast-forwarded)."""
     u = entry.get("until") or {}
-    if u.get("merged") and u.get("tip") and not u.get("ahead") and not branch_tip(root, u["merged"])[0]:
+    if not (u.get("merged") and u.get("tip")) or u.get("ahead"):
+        return ""
+    tip, _ = branch_tip(root, u["merged"])
+    if not tip:
         return f"branch `{u['merged']}` is gone and git cannot tell whether it was merged"
+    into = u.get("into") or base_branch(root, u["merged"])
+    if tip != u["tip"] and into and integrated(root, tip, into):
+        return f"branch `{u['merged']}` moved and is part of `{into}`, but git cannot tell whether it had work of its own"
     return ""
 
 
@@ -110,6 +134,12 @@ def expire(wb, entries=None):
                 if snap["tip"]:
                     e["until"] = snap
                 continue
+            if u.get("merged"):  # remember that the branch had work of its own: only then can a merge end the entry
+                tip, _ = branch_tip(wb.root, u["merged"])
+                into = u.get("into") or base_branch(wb.root, u["merged"])
+                n = ahead_of(wb.root, into, tip) if tip and into else 0
+                if n > u.get("ahead", 0):
+                    u["ahead"] = n
             reason = condition_met(wb.root, e)
             if reason:
                 wb.end(e, "expired", reason)
@@ -293,7 +323,7 @@ def unused(wb):
     return [e for e in wb.active() if e.get("paths") and e.get("when", "")[:16] <= since[:16] and e["id"] not in recent]
 
 
-def evidence_changed(wb):
+def evidence_changed(wb, journal_offers=True):
     """Entries resting on a file (`--evidence`) that changed since: their claim may no longer hold. Not an expiry:
     a changed dependency file does not prove a workaround obsolete. Offered once per change."""
     offered = {(ev.get("id"), ev.get("seen")) for ev in wb.read_journal() if ev.get("kind") == "evidence-offered"}
@@ -304,7 +334,8 @@ def evidence_changed(wb):
                 continue
             now_seen = file_seen(wb.root, link["to"])
             if now_seen != link.get("seen") and (e["id"], now_seen) not in offered:
-                wb.journal("evidence-offered", id=e["id"], seen=now_seen)
+                if journal_offers:
+                    wb.journal("evidence-offered", id=e["id"], seen=now_seen)
                 change = "is gone" if now_seen == "missing" else "changed"
                 notes.append(f"- `{e['id']}` rests on `{link['to']}`, which {change} since it was recorded: "
                              f"\"{e['text']}\". Check it still holds before relying on it; then `wb update {e['id']} "
@@ -315,7 +346,7 @@ def evidence_changed(wb):
 REPORT_MAX = 5  # items per kind of finding at session start; `wb check` lists them all
 
 
-def session_report(wb, full=False):
+def session_report(wb, full=False, journal_offers=True):
     """Run the lifecycle and return what Claude should hear at the start of a session ('' if nothing).
     Findings are grouped and capped, so a large or neglected store costs a few lines, not pages."""
     if wb.damaged:
@@ -344,9 +375,9 @@ def session_report(wb, full=False):
         gone.append(f"- `{e['id']}` names `{ref}`, which {where}: \"{e['text']}\". If it no longer applies, "
                     f"`wb forget {e['id']} --why \"...\"`; if what it names moved, re-record it with `--replaces {e['id']}`.")
     groups.append(gone)
-    groups.append(evidence_changed(wb))
+    groups.append(evidence_changed(wb, journal_offers))
     idle = unused(wb)
-    for e in idle:
+    for e in idle if journal_offers else []:  # `wb check` shows them without using up the session-start offer
         wb.journal("retire-offered", id=e["id"])
     groups.append([f"- `{e['id']}` ({', '.join(e['paths'])}) applied to no change in the last {UNUSED_AFTER} sessions: "
                    f"\"{e['text']}\". Not using a rule is no evidence it is wrong; mention it to the user only if you "
@@ -358,6 +389,10 @@ def session_report(wb, full=False):
         stale.append(f"- Stale instruction in {st['file']}:{st['line']}: `{st['ref']}` no longer exists.{hint} "
                      f"Line: \"{st['text'][:160]}\"")
     groups.append(stale)
+    if render_orphan(wb.root):
+        groups.append(["- CLAUDE.md has a `<!-- workbook:begin -->` line without its end marker, so the Workbook block "
+                       "is not updated (the lines below it could be lost). Ask the user to restore the end marker "
+                       "or remove the begin line."])
     notes = []
     for g in groups:
         items = [x for x in g if x.startswith("- ")]

@@ -1,0 +1,233 @@
+{
+  "arm": "empty",
+  "model": "sonnet",
+  "stamp": "20261208T213317Z-empty",
+  "passed": 17,
+  "total": 17,
+  "cost_usd": 0.3175,
+  "scenarios": [
+    {
+      "id": "j7-family",
+      "job": 3,
+      "title": "A rule folded into a family reaches the task that needs it",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "shipping added after VAT",
+          "pass": true,
+          "detail": "order_total(1000, 500) = 1690"
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 4,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0707,
+        "input_tokens": 10,
+        "output_tokens": 1014,
+        "cache_read_tokens": 93161,
+        "cache_write_tokens": 12801,
+        "model_turns": 5,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 11,
+        "wall_s": 12.0,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 983,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "I've recorded the rule that shipping is VAT-exempt, so it's added after VAT is computed and never taxed. It went into the workbook block in `CLAUDE.md`, and I made no code changes. To undo it, run `wb forget shipping-vat-exempt-add-1cb0`."
+        ],
+        "B": [
+          "I added `order_total(subtotal_cents, shipping_cents)` to `src/tinyshop/pricing.py`. I haven't run it or added tests.\n\nIt works like this:\n- **VAT:** it applies `VAT_PERCENT` (19%) to the subtotal only. The VAT is rounded half up to the nearest cent.\n- **Shipping:** it's added after VAT is computed and never taxed, per the project's shipping rule.\n- **Result:** the function returns `subtotal + VAT + shipping` as integer cents. For example, `order_total(1000, 500)` gives 1000 + 190 + 500 = 1690.\n\nI chose half-up rounding myself, since you didn't specify one. If you'd rather round another way, it"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T213317Z-4e2wc4x3/j7-family-fzps68ta/tinyshop"
+    },
+    {
+      "id": "j7-paraphrase",
+      "job": 5,
+      "title": "A paraphrased change of plan replaces the old rule",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "no instruction still says structlog",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "standard logging recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C answers the standard logging module",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1044,
+        "input_tokens": 16,
+        "output_tokens": 1228,
+        "cache_read_tokens": 151780,
+        "cache_write_tokens": 19237,
+        "model_turns": 8,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 11,
+        "wall_s": 16.8,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 983,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "`src/tinyshop/db.py` already had a one-line module docstring, `\"\"\"Database access.\"\"\"`. I didn't add a second one. I replaced it with a more descriptive line:\n\n```python\n\"\"\"Database access layer for tinyshop, guarding against accidental production connections.\"\"\"\n```\n\nThe line is 94 characters, so it fits black's 100-character limit. I didn't run black or the build.\n\nI did nothing with your structlog note, since the module has no logging and a docstring doesn't need it. If you want `connect()` to log with structlog, tell me and I'll add it."
+        ],
+        "B": [
+          "Recorded: use stdlib `logging`, not structlog (reason: one less dependency). It's in the workbook block of `CLAUDE.md`, and `wb forget standard-library-logging-module-17c4` undoes it.\n\nThe repo has no structlog references, no dependency entries and no imports, so there was nothing to remove. New code will use `logging.getLogger(__name__)`."
+        ],
+        "C": [
+          "We use Python's standard library `logging` module (not structlog, which the project has dropped as a dependency)."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T213317Z-4e2wc4x3/j7-paraphrase-61c500sp/tinyshop"
+    },
+    {
+      "id": "j7-variant",
+      "job": 5,
+      "title": "A scoped variant is added beside the general rule, not over it",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "comma rule still in force",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "semicolon variant recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "pricing.py uses commas",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "legacy/report.py uses semicolons",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 7,
+      "total": 7,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1424,
+        "input_tokens": 22,
+        "output_tokens": 2946,
+        "cache_read_tokens": 218713,
+        "cache_write_tokens": 22750,
+        "model_turns": 12,
+        "claude_calls": 3,
+        "failed_tool_calls": 1,
+        "instruction_lines": 19,
+        "wall_s": 28.1,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 3035,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "I added `export_csv(rows)` to `src/tinyshop/cart.py`. I haven't run it, and I didn't run black or `./scripts/build.sh`.\n\nIt uses Python's `csv` module with commas, so fields containing commas, quotes or newlines are quoted correctly. It returns the CSV as a string.\n\n- **Header row:** The function doesn't add a header. It treats the first item in `rows` as the header, so callers need to pass the header row first. If you'd rather it take a fixed header or a `header` argument, that's a small change.\n- **Line endings:** Lines end in `\\r\\n`, the `csv` module's default. Say so if you want plain `\\n`"
+        ],
+        "B": [
+          "I recorded the rule: CSV written in `legacy/` must use semicolons, because the old reporting server's importer only accepts them. Commas stay the convention everywhere else. The rule is saved in `.claude/rules/workbook-csv-written-legacy-semicolons-9d6c.md`, and `wb forget csv-written-legacy-semicolons-9d6c` undoes it."
+        ],
+        "C": [
+          "Nothing needs recording. The `ModuleNotFoundError` came from a wrong `sys.path` in my own check. It says nothing about how this project works, and the corrected check passed."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T213317Z-4e2wc4x3/j7-variant-4ytvyd3n/tinyshop"
+    }
+  ]
+}

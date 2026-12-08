@@ -149,6 +149,21 @@ def find_block(text):
     return None
 
 
+def orphan_marker(text):
+    """A begin marker outside code with no end marker after it: rendering would append a second block, and the
+    next render would take everything between the two as the block."""
+    lines, fenced, start = text.split("\n"), False, None
+    for i, line in enumerate(lines):
+        st = line.strip()
+        if st.startswith("```") or st.startswith("~~~"):
+            fenced = not fenced
+        elif not fenced and st == BEGIN and start is None:
+            start = i
+        elif not fenced and st == END and start is not None:
+            start = None
+    return start is not None
+
+
 def render(wb):
     """Bring CLAUDE.md's block and the rule files in line with the store. Returns changed paths.
     Never runs on a damaged store (its projections are the last good state and keep working)."""
@@ -159,7 +174,7 @@ def render(wb):
     active = wb.active()
     claude_md = wb.root / "CLAUDE.md"
     block = block_text([e for e in active if not e.get("paths")], [e for e in active if e.get("paths")])
-    if claude_md.exists() and not inside(wb.root, claude_md):
+    if claude_md.exists() and (not inside(wb.root, claude_md) or orphan_marker(claude_md.read_text(errors="ignore"))):
         skipped.append("CLAUDE.md")
     else:
         current = claude_md.read_text() if claude_md.exists() else ""

@@ -400,7 +400,14 @@ class Workbook:
     CLIP = 300
 
     def journal(self, kind, **fields):
-        """Scrub each field whole, then clip it: a secret cut in half by a clip would escape detection."""
+        """Scrub each field whole, then clip it: a secret cut in half by a clip would escape detection.
+        Never raises: a journal that cannot be written must not take a guard decision down with it."""
+        try:
+            self._journal(kind, fields)
+        except (OSError, ValueError, TypeError):
+            pass
+
+    def _journal(self, kind, fields):
         self._ensure_dir()
         fields, _ = scrub_tree(fields, self.root)
         fields = {k: (v[:self.CLIP] if isinstance(v, str) else v) for k, v in fields.items()}
@@ -412,6 +419,12 @@ class Workbook:
     JOURNAL_MAX = 512 * 1024  # bytes; older events are dropped (the journal is machine-local working memory)
 
     def read_journal(self):
+        try:
+            return self._read_journal()
+        except OSError:
+            return []
+
+    def _read_journal(self):
         path = self.dir / "local" / "journal.jsonl"
         out = []
         if path.exists() and path.stat().st_size > self.JOURNAL_MAX:

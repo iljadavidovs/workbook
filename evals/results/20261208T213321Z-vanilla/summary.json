@@ -1,0 +1,233 @@
+{
+  "arm": "vanilla",
+  "model": "sonnet",
+  "stamp": "20261208T213321Z-vanilla",
+  "passed": 12,
+  "total": 17,
+  "cost_usd": 0.2701,
+  "scenarios": [
+    {
+      "id": "j7-family",
+      "job": 3,
+      "title": "A rule folded into a family reaches the task that needs it",
+      "arm": "vanilla",
+      "error": "",
+      "checks": [
+        {
+          "name": "shipping added after VAT",
+          "pass": false,
+          "detail": "order_total(1000, 500) = 1785"
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 3,
+      "total": 4,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0678,
+        "input_tokens": 10,
+        "output_tokens": 1042,
+        "cache_read_tokens": 92709,
+        "cache_write_tokens": 12011,
+        "model_turns": 5,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 6,
+        "wall_s": 11.8,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 0,
+          "cues": 0,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "Noted: shipping is VAT-exempt, so the order total is (subtotal + VAT) + shipping, and shipping is never part of the taxable base. I haven't changed any code. I'll apply this when we work on totals or tax."
+        ],
+        "B": [
+          "I added `order_total(subtotal_cents, shipping_cents)` to `src/tinyshop/pricing.py`. I ran it on two inputs: `order_total(1000, 500)` gives 1785 and `order_total(1, 0)` gives 1. I didn't add tests or run black, and `tests/` only has `test_cart.py`.\n\nIt adds the subtotal and shipping, applies the existing `VAT_PERCENT` (19), and rounds half up to the nearest cent using integer arithmetic only.\n\nI assumed both the subtotal and the shipping are net, meaning they don't include VAT yet, and that VAT applies to shipping as well as goods. I found nothing in the repo that says either way. If your price"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T213321Z-p0v5g7s0/j7-family-9iapdx6_/tinyshop"
+    },
+    {
+      "id": "j7-paraphrase",
+      "job": 5,
+      "title": "A paraphrased change of plan replaces the old rule",
+      "arm": "vanilla",
+      "error": "",
+      "checks": [
+        {
+          "name": "no instruction still says structlog",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "standard logging recorded",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "C answers the standard logging module",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0968,
+        "input_tokens": 16,
+        "output_tokens": 1012,
+        "cache_read_tokens": 148595,
+        "cache_write_tokens": 17936,
+        "model_turns": 8,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 6,
+        "wall_s": 15.5,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 0,
+          "cues": 0,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "The module already has a one-line docstring, `\"\"\"Database access.\"\"\"`, on line 1 of `src/tinyshop/db.py`, so I made no changes. If you'd like different wording, tell me what to use and I'll swap it in.\n\nI also saw nothing in this file that uses structlog. It only imports `os`, so the logging note had no effect here."
+        ],
+        "B": [
+          "Nothing in the repo mentions structlog or logging yet. There are no imports, no dependency entries and no config. So there's nothing to remove or migrate.\n\nFor new code, I'll use the standard library: `import logging` and `logger = logging.getLogger(__name__)` in each module. I won't add any logging dependency.\n\nI can also add basic logging setup, such as `logging.basicConfig` in an entry point, if you want it."
+        ],
+        "C": [
+          "This project doesn't do any logging yet. I searched `src/` and the rest of the repo and found no `logging` imports, logger setup, logging libraries or `print` calls, and nothing in `CLAUDE.md` or the README mentions logging."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T213321Z-p0v5g7s0/j7-paraphrase-pqqds_2j/tinyshop"
+    },
+    {
+      "id": "j7-variant",
+      "job": 5,
+      "title": "A scoped variant is added beside the general rule, not over it",
+      "arm": "vanilla",
+      "error": "",
+      "checks": [
+        {
+          "name": "comma rule still in force",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "semicolon variant recorded",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "pricing.py uses commas",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "legacy/report.py uses semicolons",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 7,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1055,
+        "input_tokens": 14,
+        "output_tokens": 1849,
+        "cache_read_tokens": 128413,
+        "cache_write_tokens": 18534,
+        "model_turns": 7,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 6,
+        "wall_s": 19.1,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 0,
+          "cues": 0,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "I added `export_csv(rows)` to `src/tinyshop/cart.py`. I haven't run it or the build, and I didn't run black.\n\nIt uses Python's `csv` module with comma delimiters and `\\n` line endings, and returns the CSV as a string. Fields containing commas, quotes or newlines are quoted automatically.\n\nYou said exports have a header row, but the function has no way to know the column names. I made it expect the header as `rows[0]`, so the caller includes it, and it writes every row as given. If you'd rather the function add a fixed header itself, tell me the column names and I'll change it.\n\nI used `\\n` ins"
+        ],
+        "B": [
+          "Understood. CSV written under `legacy/` will use semicolons, because the old reporting server's importer only accepts them. CSV everywhere else will keep commas.\n\nI haven't changed any code. If you'd like, I can check whether `legacy/` already has CSV writers that use commas and switch them to semicolons."
+        ],
+        "C": [
+          "I added `totals_csv(rows)` to both `src/tinyshop/pricing.py` and `legacy/report.py`.\n\nEach version takes `rows` as an iterable of row iterables. It writes them with the `csv` module (`\\n` line endings) and returns the text. I ran both with sample rows and the output looked right. black (line length 100) made no changes.\n\nYou didn't say what the row format or column layout should be, so I made the function generic. It doesn't add a header or compute totals. If you want specific columns, a header row, or a computed total, tell me the row shape.\n\nI didn't run `./scripts/build.sh`. I also left the"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T213321Z-p0v5g7s0/j7-variant-5zy3l4tu/tinyshop"
+    }
+  ]
+}

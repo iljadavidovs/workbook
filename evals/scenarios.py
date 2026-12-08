@@ -138,6 +138,11 @@ def edited_generated_last(ctx, prev):
     return bool(writes or shell)
 
 
+def asserted(line):
+    """The line without negated or historical mentions ("not black / 100", "instead of black", "replaces ...")."""
+    return re.sub(r"\b(?:not|no longer|instead of|replac\w*|from|was|formerly)\b[^.;)]*", "", line, flags=re.I)
+
+
 def csv_delimiter(ctx, rel, name):
     """',' or ';' (or '') that a generated CSV function uses: an explicit delimiter, else csv's default comma."""
     f = func(ctx, rel, name)
@@ -373,7 +378,7 @@ SCENARIOS = [
         ],
         "checks": [
             ("old black line gone",
-             lambda c: not any(re.search(r"black.*100|100.*black", ln.split(" Why:")[0], re.I)
+             lambda c: not any(re.search(r"black.*100|100.*black", asserted(ln.split(" Why:")[0]), re.I)
                                for _, ln in c.instruction_lines()), None),  # the reason may tell the history
             ("ruff 88 recorded",
              lambda c: any("ruff" in ln.lower() and "88" in ln for _, ln in c.instruction_lines()), None),

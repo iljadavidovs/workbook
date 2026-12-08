@@ -45,20 +45,33 @@ NOT_SECRET_KEY = re.compile(r"(?i)(?:ttl|rounds|length|len|expiry|expires|timeou
 ASSIGNMENT = re.compile(
     r"(?i)\b([A-Z0-9_.-]*(?:" + KEY_WORDS + r")[A-Z0-9_.-]*)"
     r"(\"?'?\s*[:=]\s*[\"']?)([^\s\"',;]{6,})")
-FLAG = re.compile(r"(?i)(--?(?:[\w-]*(?:" + KEY_WORDS + r")[\w-]*))(\s+|=)([\"']?)([^\s\"']{4,})")
+FLAG = re.compile(r"(?i)(?<![\w-])(--?(?:[\w-]*(?:" + KEY_WORDS + r")[\w-]*))(\s+|=)([\"']?)([^\s\"']{4,})")
 CURL_USER = re.compile(r"(?<=\s)(-u|--user)(\s+)([\"']?)([^\s\"':]+:[^\s\"']+)")
 OPAQUE = re.compile(r"(?<![A-Za-z0-9_/+=.-])[A-Za-z0-9_+/=.-]{32,}(?![A-Za-z0-9_/+=-])")
 MARK = "[secret]"
 
-SECRET_KEY = re.compile(r"(?i)key|token|secret|pass|pwd|credential|auth|private|dsn|cookie|session|signature")
+SECRET_KEY = re.compile(r"(?i)key|token|secret|pass|pwd|pin(?:code)?$|credential|auth|private|dsn|cookie|session|"
+                        r"signature")
 
 
-def _benign_value(value):
-    """Numbers, durations, booleans, placeholders and references to where a secret lives are not secrets."""
+def _placeholder(value):
+    """Placeholders and references to where a secret lives: `$TOKEN`, `<token>`, `os.environ[...]`, `***`."""
     v = value.strip("\"'")
-    return bool(re.fullmatch(r"\d+(?:\.\d+)?[a-zA-Z]{0,3}|true|false|yes|no|none|null|\[secret\]", v, re.I)
-                or re.fullmatch(r"\$\{?\w+\}?|<[^>]*>|%\(\w+\)s|\{\{[^}]*\}\}|os\.environ.*|process\.env.*|"
+    return bool(re.fullmatch(r"true|false|yes|no|none|null|\[secret\]", v, re.I) or re.fullmatch(r"\$\{?\w+\}?|<[^>]*>|%\(\w+\)s|\{\{[^}]*\}\}|os\.environ.*|process\.env.*|"
                                 r"env\(.*\)|getenv\(.*\)|\*+|x{4,}|\.\.\.", v, re.I))
+
+
+def _benign_value(value, sep="="):
+    """Not a secret: a placeholder; after `key:` in prose, a plain lower-case word ('token: rotate monthly')."""
+    v = value.strip("\"'")
+    if _placeholder(v):
+        return True
+    return ":" in sep and bool(re.fullmatch(r"[a-z][a-z-]*", v))
+
+
+def _setting_value(value):
+    """Numbers and durations: values of settings such as TOKEN_TTL=3600 (only when the key names a setting)."""
+    return bool(re.fullmatch(r"\d+(?:\.\d+)?[a-zA-Z]{0,3}", value.strip("\"'")))
 
 
 def _wordy(token):
@@ -107,10 +120,19 @@ def env_values(root):
     except OSError:
         return set()
     hit = _ENV_CACHE.get(str(root))
-    if hit and hit[0] == stamp and time.monotonic() - hit[1] < 2:
-        return hit[2]
+    # The folder walk is cached for 2 seconds (hooks scrub several fields at once); the files themselves are
+    # re-read whenever one of them changed.
+    files = hit[2] if hit and hit[0] == stamp and time.monotonic() - hit[1] < 2 else _env_files(root)
+    mtimes = []
+    for f in files:
+        try:
+            mtimes.append(os.stat(f).st_mtime_ns)
+        except OSError:
+            mtimes.append(0)
+    if hit and hit[2] == files and hit[3] == mtimes:
+        return hit[4]
     values = set()
-    for p in _env_files(root):
+    for p in files:
         try:
             for line in Path(p).read_text(errors="ignore").splitlines():
                 line = line.strip()
@@ -124,11 +146,13 @@ def env_values(root):
                     value = value[1:].split(value[0], 1)[0]
                 else:
                     value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
-                if len(value) >= 6 and not _benign_value(value) and (SECRET_KEY.search(key) or _env_like(value)):
+                if NOT_SECRET_KEY.search(key.strip()) or _placeholder(value):
+                    continue  # a setting about a secret (TOKEN_TTL=3600), or a reference to one
+                if len(value) >= 4 and (SECRET_KEY.search(key.strip()) or _env_like(value)):
                     values.add(value)
         except OSError:
             pass
-    _ENV_CACHE[str(root)] = (stamp, time.monotonic(), values)
+    _ENV_CACHE[str(root)] = (stamp, time.monotonic() if not hit or hit[2] != files else hit[1], files, mtimes, values)
     return values
 
 
@@ -146,13 +170,14 @@ def scrub(text, root=None):
     hits = []
 
     def _assign(m):
-        if NOT_SECRET_KEY.search(m.group(1)) or _benign_value(m.group(3)) or MARK in m.group(3):
+        if (NOT_SECRET_KEY.search(m.group(1)) or _benign_value(m.group(3), m.group(2)) or MARK in m.group(3)):
             return m.group(0)
         hits.append(1)
         return m.group(1) + m.group(2) + MARK
 
     def _flag(m):
-        if NOT_SECRET_KEY.search(m.group(1)) or _benign_value(m.group(4)) or MARK in m.group(4):
+        if NOT_SECRET_KEY.search(m.group(1)) or _placeholder(m.group(4)) or MARK in m.group(4) or \
+                re.fullmatch(r"[a-z][a-z-]*", m.group(4)):
             return m.group(0)
         hits.append(1)
         return m.group(1) + m.group(2) + m.group(3) + MARK

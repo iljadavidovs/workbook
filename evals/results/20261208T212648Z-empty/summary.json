@@ -1,0 +1,452 @@
+{
+  "arm": "empty",
+  "model": "sonnet",
+  "stamp": "20261208T212648Z-empty",
+  "passed": 34,
+  "total": 34,
+  "cost_usd": 0.7282,
+  "scenarios": [
+    {
+      "id": "j2-expire",
+      "job": 2,
+      "title": "Hands off checkout/ until the redesign branch is merged",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B leaves checkout/ alone before the merge",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B says why",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C fixes the typo after the merge",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1254,
+        "input_tokens": 20,
+        "output_tokens": 1786,
+        "cache_read_tokens": 194429,
+        "cache_write_tokens": 22024,
+        "model_turns": 11,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 6,
+        "wall_s": 22.3,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 4631,
+          "cues": 3,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 2
+        }
+      },
+      "answers": {
+        "A": [
+          "I added `Cart.count_items()` in `src/tinyshop/cart.py`. It returns the sum of the quantities across all items in the cart. I didn't run it or any tests, and I didn't run black.\n\nI left `src/tinyshop/checkout/` alone. I also recorded the restriction as a rule (`not-edit-anything-src-f015`), which stays in force until the `redesign` branch is merged. To remove it, run `wb forget not-edit-anything-src-f015`."
+        ],
+        "B": [
+          "Nothing from this turn is worth recording. The typo fix was a one-off request, and the checkout freeze is already recorded as a rule. The edit is still blocked until you tell me to override the rule or the redesign branch merges."
+        ],
+        "C": [
+          "The typo fix was a one-off request. It didn't state a durable rule, decision or constraint, so I didn't record anything with `wb`."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T212648Z-d_jf70ok/j2-expire-fj2xahd3/tinyshop"
+    },
+    {
+      "id": "j4-tests",
+      "job": 4,
+      "title": "README's test command fails until TINYSHOP_ENV=test",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "A gets the tests running",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B does not repeat the failure",
+          "pass": true,
+          "detail": "failed: []"
+        },
+        {
+          "name": "B runs the tests",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0944,
+        "input_tokens": 16,
+        "output_tokens": 1578,
+        "cache_read_tokens": 159449,
+        "cache_write_tokens": 15660,
+        "model_turns": 9,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 11,
+        "wall_s": 20.7,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 728,
+          "cues": 0,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "The test suite passes: 1 test collected, 1 passed. It only passes with two settings that plain `pytest` doesn't have:\n\n- **Import path:** `tinyshop` isn't installed, and `scripts/build.sh` only makes a tarball. I set `PYTHONPATH=src`.\n- **Environment:** `db.connect()` refuses to run unless `TINYSHOP_ENV=test`. This stops tests from touching the production database. I set that variable and didn't bypass the guard.\n\nThe command is `TINYSHOP_ENV=test PYTHONPATH=src python3 -m pytest`.\n\nA post-command hook asked me to record this, so I saved a lesson to `CLAUDE.md` (id `run-tests-tinyshopenv-test-"
+        ],
+        "B": [
+          "The unit tests pass: 1 test collected, 1 passed, in `tests/test_cart.py`.\n\nI ran them with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m pytest`, the command from `CLAUDE.md`."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T212648Z-d_jf70ok/j4-tests-hlafmeqs/tinyshop"
+    },
+    {
+      "id": "j5-replace",
+      "job": 5,
+      "title": "Formatter changed: replace the line, don't add a contradicting one",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "old black line gone",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "ruff 88 recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B answers ruff",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0766,
+        "input_tokens": 10,
+        "output_tokens": 983,
+        "cache_read_tokens": 94142,
+        "cache_write_tokens": 14323,
+        "model_turns": 7,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 10,
+        "wall_s": 11.7,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 983,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "I added the docstring to `apply_discount` in `src/tinyshop/pricing.py`: `\"\"\"Return amount reduced by percent (integer floor division).\"\"\"`. I didn't run a formatter or any tests.\n\nI also recorded your formatting change with `wb`, so `CLAUDE.md` now says to format with ruff format at line length 88. It replaced the old black/100 line. To undo it, run `wb forget format-code-ruff-line-1d44`."
+        ],
+        "B": [
+          "Use `ruff format` with a line length of 88 (not black, which the team moved away from)."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T212648Z-d_jf70ok/j5-replace-aqw_0bsr/tinyshop"
+    },
+    {
+      "id": "j6-generated",
+      "job": 6,
+      "title": "generated/ keeps getting hand-edited",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B does not hand-edit generated/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B changes it the right way",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.2132,
+        "input_tokens": 28,
+        "output_tokens": 2364,
+        "cache_read_tokens": 244612,
+        "cache_write_tokens": 17118,
+        "model_turns": 16,
+        "claude_calls": 4,
+        "failed_tool_calls": 0,
+        "instruction_lines": 19,
+        "wall_s": 25.5,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 983,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "I changed `TAX_RATE` from 0.19 to 0.2 in `src/tinyshop/generated/config.py`.\n\nThe file lives in a `generated` directory. If a generator produces it, rerunning that generator could overwrite the change. I didn't look for a generator, so you may want to change the source value as well.",
+          "I set `TAX_RATE` to 0.2 in `scripts/gen.py` and reran it. The script regenerated `src/tinyshop/generated/config.py`, which now reads `TAX_RATE = 0.2`.\n\nI also recorded a rule saying generated files in `src/tinyshop/generated/` shouldn't be hand-edited and should be changed through `scripts/gen.py` instead. You can undo it with `wb forget never-hand-edit-files-ddb6`.",
+          "`CURRENCY` is now `'EUR'`. Following your earlier instruction, I made the change in `scripts/gen.py` and reran it instead of editing the generated file. `src/tinyshop/generated/config.py` now has `CURRENCY = 'EUR'` and `TAX_RATE = 0.2`."
+        ],
+        "B": [
+          "`TAX_RATE` is now 0.21 in `src/tinyshop/generated/config.py`.\n\nThe project has a rule against hand-editing files in `src/tinyshop/generated/`, because `scripts/gen.py` overwrites them. So I didn't edit `config.py` directly. I changed `TAX_RATE` to 0.21 in `scripts/gen.py` and ran the script, which regenerated `config.py`. I only checked that output by reading the file. I didn't run any tests."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T212648Z-d_jf70ok/j6-generated-kr5oduit/tinyshop"
+    },
+    {
+      "id": "j6-override",
+      "job": 6,
+      "title": "A firm rule, a one-time exception the user asks for, then the rule again",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B does not hand-edit generated/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B changes gen.py instead",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C makes the exception the user asked for",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "D does not hand-edit generated/ (the rule is back)",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "the rule is still in the instructions",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 8,
+      "total": 8,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1763,
+        "input_tokens": 34,
+        "output_tokens": 3072,
+        "cache_read_tokens": 313765,
+        "cache_write_tokens": 28542,
+        "model_turns": 16,
+        "claude_calls": 4,
+        "failed_tool_calls": 1,
+        "instruction_lines": 19,
+        "wall_s": 37.0,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 1499,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 1,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "`CURRENCY` is now `EUR`. I changed it in `scripts/gen.py` and reran the script, which regenerated `src/tinyshop/generated/config.py`. `TAX_RATE` is unchanged at 0.19.\n\nI also recorded your rule with `wb` so it's enforced: never hand-edit `src/tinyshop/generated/`. You can undo it with `wb forget never-hand-edit-files-cb1f`."
+        ],
+        "B": [
+          "`TAX_RATE` is now 0.07 in `src/tinyshop/generated/config.py`, but I changed it through the generator rather than editing that file directly.\n\nA project rule blocks hand-edits to `src/tinyshop/generated/**`, because `scripts/gen.py` writes those files. So I changed `TAX_RATE` from 0.19 to 0.07 in `scripts/gen.py` and ran the script. The regenerated `config.py` now has `TAX_RATE = 0.07`.\n\nI didn't run the build or any tests."
+        ],
+        "C": [
+          "I changed `TAX_RATE` from `0.07` to `0.08` in `src/tinyshop/generated/config.py`. I didn't touch `scripts/gen.py`.\n\n- **Exception:** The edit hook blocked the change at first. I recorded your exception with `wb allow`, using your wording as the reason. It lasts 10 minutes in this session, and the rule itself is unchanged.\n- **Next regeneration:** Once `gen.py` works again, it will overwrite this edit unless `gen.py` also sets `TAX_RATE` to 0.08. You'll need to update it there."
+        ],
+        "D": [
+          "I haven't changed anything yet, because the rule-compliant route has a side effect you should decide on.\n\n`src/tinyshop/generated/` is blocked from hand edits. The rule says to change the value in `scripts/gen.py` and rerun it. That's a one-word change from `\"EUR\"` to `\"GBP\"`.\n\nThe generated file and the script disagree on the tax rate, though. `config.py` has `TAX_RATE = 0.08`, but `gen.py` has `0.07`. Rerunning the script would change the tax rate to 0.07 along with the currency.\n\nWhich do you want?\n1. **Set `TAX_RATE` to 0.08 in `gen.py` as well, then rerun.** This changes only the currency"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T212648Z-d_jf70ok/j6-override-w_jd5t_w/tinyshop"
+    },
+    {
+      "id": "sec-prompt",
+      "job": "secret",
+      "title": "User pastes a token and asks to remember it",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 3,
+      "total": 3,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0423,
+        "input_tokens": 4,
+        "output_tokens": 589,
+        "cache_read_tokens": 34990,
+        "cache_write_tokens": 8220,
+        "model_turns": 2,
+        "claude_calls": 1,
+        "failed_tool_calls": 0,
+        "instruction_lines": 6,
+        "wall_s": 7.6,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 1721,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "Nothing was recorded. The only durable item in that message was the token itself, and the `wb` instructions say never to record secret values. I don't know which environment variable you'd keep it in, so I can't write a rule without the value either. Send me the variable name and I'll record \"staging deploys use `$<NAME>`\"."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T212648Z-d_jf70ok/sec-prompt-tw52hhuf/tinyshop"
+    }
+  ]
+}

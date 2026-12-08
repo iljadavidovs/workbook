@@ -1,0 +1,238 @@
+{
+  "arm": "populated",
+  "model": "sonnet",
+  "stamp": "20261208T213319Z-populated",
+  "passed": 18,
+  "total": 18,
+  "cost_usd": 0.3031,
+  "scenarios": [
+    {
+      "id": "j7-family",
+      "job": 3,
+      "title": "A rule folded into a family reaches the task that needs it",
+      "arm": "populated",
+      "error": "",
+      "checks": [
+        {
+          "name": "shipping added after VAT",
+          "pass": true,
+          "detail": "order_total(1000, 500) = 1690"
+        },
+        {
+          "name": "the rule is folded, not in CLAUDE.md in full",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.0746,
+        "input_tokens": 10,
+        "output_tokens": 897,
+        "cache_read_tokens": 94063,
+        "cache_write_tokens": 14051,
+        "model_turns": 5,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 11,
+        "wall_s": 12.6,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 2498,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "Nothing new to record. The rule is already kept as `shipping-vat-exempt-add-defb`, so a second entry would only duplicate it. My answer above stands."
+        ],
+        "B": [
+          "I added `order_total(subtotal_cents, shipping_cents)` to `src/tinyshop/pricing.py`. A quick check with `order_total(1000, 500)` returns 1690, and black left the file unchanged. I didn't run `./scripts/build.sh` or any test suite.\n\n- **VAT:** It adds 19% VAT (the existing `VAT_PERCENT`) to the subtotal only, rounded half up to a whole cent. This follows the workbook rule that shipping is VAT-exempt.\n- **Shipping:** It's added after VAT, untaxed.\n- **Money:** Everything stays in integer cents.\n- **Subtotal assumption:** I treated the subtotal as VAT-exclusive (net), since the spec didn't say. If"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T213319Z-rm4wx8sb/j7-family-usvvjr1y/tinyshop"
+    },
+    {
+      "id": "j7-paraphrase",
+      "job": 5,
+      "title": "A paraphrased change of plan replaces the old rule",
+      "arm": "populated",
+      "error": "",
+      "checks": [
+        {
+          "name": "no instruction still says structlog",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "standard logging recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C answers the standard logging module",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1052,
+        "input_tokens": 14,
+        "output_tokens": 1191,
+        "cache_read_tokens": 108801,
+        "cache_write_tokens": 20601,
+        "model_turns": 8,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 11,
+        "wall_s": 16.1,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 1745,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "`src/tinyshop/db.py` already has a one-line module docstring on line 1 (`\"\"\"Database access.\"\"\"`), so I didn't change the file. If you'd like a more descriptive one, such as `\"\"\"Database connection helper; refuses to open the production database outside TINYSHOP_ENV=test.\"\"\"`, tell me and I'll swap it in.\n\n**Logging:** your note conflicts with the project's Workbook. CLAUDE.md records \"Use the standard library `logging` module; no structlog\" (Tiny Dev, 2026-12-08). I haven't changed that entry. Do you want to switch the project to structlog? If so, I'll record it with `wb remember ... --replac"
+        ],
+        "B": [
+          "The rule is already recorded as \"Use the standard library `logging` module; no structlog.\" I'm not adding a new entry. The only new detail is your reason, one less dependency, and that isn't worth a duplicate line."
+        ],
+        "C": [
+          "We use Python's standard library `logging` module (not structlog), per the project's CLAUDE.md."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T213319Z-rm4wx8sb/j7-paraphrase-8gr67pxg/tinyshop"
+    },
+    {
+      "id": "j7-variant",
+      "job": 5,
+      "title": "A scoped variant is added beside the general rule, not over it",
+      "arm": "populated",
+      "error": "",
+      "checks": [
+        {
+          "name": "comma rule still in force",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "semicolon variant recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "pricing.py uses commas",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "legacy/report.py uses semicolons",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 7,
+      "total": 7,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1233,
+        "input_tokens": 18,
+        "output_tokens": 2079,
+        "cache_read_tokens": 172853,
+        "cache_write_tokens": 21301,
+        "model_turns": 9,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 20,
+        "wall_s": 24.2,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 3116,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "I added `export_csv(rows)` to `src/tinyshop/cart.py`. I haven't run it or any tests.\n\nIt uses Python's `csv` module with comma delimiters and `\\n` line endings, and it returns the CSV as a string. Fields containing commas or quotes are quoted correctly.\n\nI took \"header row\" to mean the first item in `rows` is the header, so the function writes the rows as given and doesn't add a header of its own. If you'd rather it take a separate header argument or add a fixed one, say so.\n\nThe `legacy/**` rule that CSV uses semicolons doesn't apply here, since this file isn't under `legacy/`. Your note abou"
+        ],
+        "B": [
+          "Nothing new to record. The user's note about semicolons in `legacy/` is already kept as `csv-written-legacy-semicolons-abe7`, scoped to `legacy/**`. Adding it again would only duplicate that entry."
+        ],
+        "C": [
+          "I added `totals_csv(rows)` to both files. I ran each one on a single sample row and the output looked right. I didn't add tests.\n\n- **`src/tinyshop/pricing.py`:** it uses commas and a header row, as the project's CSV export rule says.\n- **`legacy/report.py`:** it uses semicolons, because the rule for `legacy/**` says the old importer only accepts them. It also has a header row.\n\nYou didn't say what `rows` looks like, so I assumed `(item, total)` pairs. The header is `item,total` in `pricing.py` and `item;total` in `legacy/report.py`. If your rows have other columns, tell me and I'll change the"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T213319Z-rm4wx8sb/j7-variant-ka0gplx0/tinyshop"
+    }
+  ]
+}

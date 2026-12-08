@@ -19,7 +19,7 @@ import sys
 from . import lifecycle
 from datetime import datetime, timezone
 
-from .core import KINDS, Damaged, Workbook, covered, normalize_paths, now, similarity, split_paths, who_default, words, file_seen
+from .core import KINDS, Damaged, Workbook, covered, normalize_paths, now, similarity, split_paths, who_default, words, file_seen, atomic_write
 from . import render
 from .index import Index, lifetime
 from .render import human_lines, instruction_files, line_digest, remove_line
@@ -89,10 +89,11 @@ def resolve_line(wb, ref, text):
         if len(moved) == 1:
             return path, moved[0], lines[moved[0]]
         raise SystemExit(f"wb: {ref!r} changed since it was listed: nothing replaced. Rerun `wb remember` to see it again.")
-    if num in lines and words(text) & words(lines[num]):  # without the listed hash: at least about the same thing
+    listed = {ref.split("#")[0] for _, ref, _ in related(wb, text)}
+    if num in lines and f"{path.relative_to(wb.root)}:{num}" in listed:  # without a hash: a line wb would list
         return path, num, lines[num]
-    raise SystemExit(f"wb: line {ref!r} is not about the same subject (or is gone): nothing replaced. Use the ref "
-                     "exactly as `wb remember` listed it.")
+    raise SystemExit(f"wb: line {ref!r} is not one `wb remember` lists for this rule (or is gone): nothing replaced. "
+                     "Use the ref exactly as listed, with its #hash.")
 
 
 def _until(wb, a):
@@ -147,39 +148,46 @@ def cmd_remember(wb, a):
                   "- unrelated: rerun with --new")
             wb.journal("declined", similar=[ref for _, ref, _ in rel])
             return 3
-    with wb.transaction():
-        entry = {"kind": a.kind, "text": text, "why": a.why or "", "who": a.who or who_default(wb.root),
-                 "when": now(), "source": a.source}
-        if paths:
-            entry["paths"] = paths
-        if a.no_edit:
-            entry["no_edit"] = True
-        entry["enforce"] = a.enforce
-        until = _until(wb, a)
-        if until:
-            entry["until"] = until
-        _apply_links(wb, entry, a)
-        entry = wb.add(entry)
-        if entry.get("until"):
-            met = lifecycle.condition_met(wb.root, entry)
-            if met:
-                raise SystemExit(f"wb: not recorded. Its end condition already holds ({met}).")
-        # Resolve everything before changing anything: a bad ref leaves the store and the files as they were.
-        refs = list(dict.fromkeys(a.replaces or []))
-        entries = [wb.get(r, active=True) for r in refs if wb.get(r, active=True)]
-        if any(wb.get(r) and not wb.get(r, active=True) for r in refs):
-            raise SystemExit("wb: only an active entry can be replaced (see `wb list`)")
-        lines = [resolve_line(wb, r, text) for r in refs if not wb.get(r)]
-        replaced = []
-        for e in entries:
-            wb.end(e, "superseded", f"replaced by `{entry['id']}`")
-            replaced.append({"id": e["id"], "text": e["text"]})
-        for path, n, line in sorted(lines, key=lambda x: (str(x[0]), -x[1])):  # bottom-up: numbers stay valid
-            if not remove_line(path, n, line):
-                raise SystemExit(f"wb: {path.relative_to(wb.root)}:{n} changed meanwhile: nothing replaced")
-            replaced.append({"ref": f"{path.relative_to(wb.root)}:{n}", "text": line.strip()})
-        if replaced:
-            entry["supersedes"] = replaced
+    originals = {}  # instruction files changed so far: restored if anything later fails (store unchanged too)
+    try:
+        with wb.transaction():
+            entry = {"kind": a.kind, "text": text, "why": a.why or "", "who": a.who or who_default(wb.root),
+                     "when": now(), "source": a.source}
+            if paths:
+                entry["paths"] = paths
+            if a.no_edit:
+                entry["no_edit"] = True
+            entry["enforce"] = a.enforce
+            until = _until(wb, a)
+            if until:
+                entry["until"] = until
+            _apply_links(wb, entry, a)
+            entry = wb.add(entry)
+            if entry.get("until"):
+                met = lifecycle.condition_met(wb.root, entry)
+                if met:
+                    raise SystemExit(f"wb: not recorded. Its end condition already holds ({met}).")
+            # Resolve everything before changing anything: a bad ref leaves the store and the files as they were.
+            refs = list(dict.fromkeys(a.replaces or []))
+            entries = [wb.get(r, active=True) for r in refs if wb.get(r, active=True)]
+            if any(wb.get(r) and not wb.get(r, active=True) for r in refs):
+                raise SystemExit("wb: only an active entry can be replaced (see `wb list`)")
+            lines = [resolve_line(wb, r, text) for r in refs if not wb.get(r)]
+            replaced = []
+            for e in entries:
+                wb.end(e, "superseded", f"replaced by `{entry['id']}`")
+                replaced.append({"id": e["id"], "text": e["text"]})
+            for path, n, line in sorted(lines, key=lambda x: (str(x[0]), -x[1])):  # bottom-up: numbers stay valid
+                originals.setdefault(path, path.read_text())
+                if not remove_line(path, n, line):
+                    raise SystemExit(f"wb: {path.relative_to(wb.root)}:{n} changed meanwhile: nothing replaced")
+                replaced.append({"ref": f"{path.relative_to(wb.root)}:{n}", "text": line.strip()})
+            if replaced:
+                entry["supersedes"] = replaced
+    except BaseException:
+        for path, original in originals.items():
+            atomic_write(path, original)
+        raise
     wb.journal("recorded", id=entry["id"])
     print(f"Recorded `{entry['id']}` ({entry['kind']}) -> {_where(entry)}. Tell the user in one line what you "
           f"recorded; they can undo it with `wb forget {entry['id']}`.")
@@ -216,6 +224,8 @@ def _apply_links(wb, entry, a):
         links.append({"rel": "see", "to": ref})
     for path in getattr(a, "evidence", None) or []:
         rel = normalize_paths([path])[0]
+        if (wb.root / rel).is_dir() or "*" in rel:
+            raise SystemExit(f"wb: --evidence names one file (a lockfile, a config), not a folder: {path!r}")
         links = [x for x in links if not (x.get("rel") == "evidence" and x.get("to") == rel)]
         links.append({"rel": "evidence", "to": rel, "seen": file_seen(wb.root, rel)})
     if links:
@@ -381,7 +391,7 @@ def cmd_allow(wb, a):
 
 
 def cmd_check(wb, a):
-    print(lifecycle.session_report(wb, full=True) or "Nothing expired or stale.")
+    print(lifecycle.session_report(wb, full=True, journal_offers=False) or "Nothing expired or stale.")
     return 0
 
 

@@ -413,5 +413,74 @@ class Capture(Hooked):
         env_file.unlink()
 
 
+class ReviewFixes(Hooked):
+    """Findings of the C4.1 code review."""
+
+    def test_prose_is_not_a_secret_but_numeric_pins_are(self):
+        for text in ["Keep the re-auth flow simple.", "Only non-secret values go in config.yaml.",
+                     "API token: rotate monthly.", "authentication: mandatory everywhere"]:
+            self.assertEqual(scrub(text, self.root)[1], 0, text)
+        (self.root / ".env").write_text("SERVICE_PIN=84736251\nTOKEN_TTL=3600\n")
+        self.assertEqual(scrub("pin 84736251, ttl 3600", self.root)[0], "pin [secret], ttl 3600")
+        self.assertGreater(scrub("DB_PASSWORD=20251208", self.root)[1], 0)
+
+    def test_hashless_ref_must_be_a_listed_line(self):
+        p = self.root / "CLAUDE.md"
+        p.write_text(p.read_text().replace("# demo\n", "# demo\n\n- Use the deploy script for releases.\n"))
+        code, _ = self.wb("remember", "Use ruff format for code.", "--replaces", "CLAUDE.md:3")
+        self.assertNotEqual(code, 0)
+        self.assertIn("deploy script", p.read_text())
+
+    def test_failed_multi_file_replacement_restores_lines(self):
+        from workbook.render import line_digest
+        rules = self.root / ".claude/rules"
+        rules.mkdir(parents=True)
+        (rules / "style.md").write_text("# style\n- Lint with flake8.\n")
+        before = (self.root / "CLAUDE.md").read_text()
+        good = f"CLAUDE.md:3#{line_digest('- Format code with black (line length 100).')}"
+        stale = ".claude/rules/style.md:2#0000"
+        code, _ = self.wb("remember", "Format and lint with ruff.", "--replaces", good, "--replaces", stale)
+        self.assertNotEqual(code, 0)
+        self.assertEqual((self.root / "CLAUDE.md").read_text(), before)
+        self.assertEqual(Workbook(self.root).entries, [])
+
+    def test_orphan_begin_marker_stops_rendering(self):
+        p = self.root / "CLAUDE.md"
+        p.write_text(p.read_text() + "\n<!-- workbook:begin -->\n- my notes below a broken block\n")
+        self.wb("remember", "Use ruff.", "--new")
+        self.wb("remember", "Use mypy.", "--new")
+        self.assertIn("my notes below a broken block", p.read_text())
+        self.assertIn("without its end marker", lifecycle.session_report(Workbook(self.root)))
+
+    def test_fast_forwarded_branch_without_own_work_does_not_expire(self):
+        self.wb("remember", "Freeze legacy/ until feat is merged.", "--paths", "legacy", "--until-merged", "feat")
+        sh(self.root, "git", "branch", "feat")
+        lifecycle.expire(Workbook(self.root))  # first sighting: snapshot, nothing of its own
+        (self.root / "scripts/build.sh").write_text("echo new\n")
+        sh(self.root, "git", "commit", "-qm", "main moves on", "scripts/build.sh")
+        sh(self.root, "git", "branch", "-f", "feat", "main")  # fast-forwarded, never had its own commits
+        self.assertEqual(lifecycle.expire(Workbook(self.root)), [])
+        self.assertIn("cannot tell", lifecycle.session_report(Workbook(self.root)))
+
+    def test_wb_check_does_not_use_up_review_offers(self):
+        (self.root / "requirements.txt").write_text("a==1\n")
+        self.wb("remember", "Pin a below 2.", "--evidence", "requirements.txt", "--new")
+        (self.root / "requirements.txt").write_text("a==2\n")
+        self.assertIn("changed since", self.wb("check")[1])
+        self.assertIn("changed since", lifecycle.session_report(Workbook(self.root)))
+
+    def test_guard_holds_when_expiry_check_fails(self):
+        self.wb("remember", "Never hand-edit legacy/.", "--paths", "legacy", "--no-edit", "--enforce", "block",
+                "--until-date", "2999-01-01")
+        original = lifecycle.expire
+        lifecycle.expire = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom"))
+        try:
+            out = self.run_hook("pre_tool", {"tool_name": "Edit", "session_id": "s",
+                                             "tool_input": {"file_path": str(self.root / "legacy/a.py")}})
+        finally:
+            lifecycle.expire = original
+        self.assertEqual(self.decision(out), "deny")
+
+
 if __name__ == "__main__":
     unittest.main()
