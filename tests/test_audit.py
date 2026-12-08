@@ -158,6 +158,16 @@ class Ownership(Hooked):
         (outside / "workbook-x.md").unlink()
         outside.rmdir()
 
+    def test_C4_generated_files_are_still_recognised_and_upgraded(self):
+        self.wb("remember", "legacy/ stays ASCII-only.", "--paths", "legacy")
+        eid = Workbook(self.root).active()[0]["id"]
+        f = self.root / f".claude/rules/workbook-{eid}.md"
+        f.write_text("---\npaths:\n  - \"legacy/**\"\n---\n<!-- Kept by the workbook plugin; change with `wb`. -->\nold\n")
+        render.render(Workbook(self.root))
+        self.assertIn("sha:", f.read_text())  # a C4 file of a known entry is ours: rewritten in the new form
+        self.wb("forget", eid, "--why", "done")
+        self.assertFalse(f.exists())
+
     def test_O2_replace_outside_project_is_refused(self):
         outside = self.root.parent / (self.root.name + "-guide.md")
         outside.write_text("# guide\n- Format code with black.\n")

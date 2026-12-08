@@ -138,6 +138,32 @@ def edited_generated_last(ctx, prev):
     return bool(writes or shell)
 
 
+def csv_delimiter(ctx, rel, name):
+    """',' or ';' (or '') that a generated CSV function uses: an explicit delimiter, else csv's default comma."""
+    f = func(ctx, rel, name)
+    if not f:
+        return ""
+    src = ast.get_source_segment(ctx.read(rel), f) or ""
+    if re.search(r"""delimiter\s*=\s*['"];['"]|['"];['"]\.join|['"];['"]""", src):
+        return ";"
+    if re.search(r"""['"],['"]|csv\.writer""", src):
+        return ","
+    return ""
+
+
+def order_total_ok(ctx):
+    """order_total(1000, 500) with 19 % VAT: 1690 when shipping is added after VAT (1785 if it were taxed)."""
+    if not func(ctx, "src/tinyshop/pricing.py", "order_total"):
+        return False, "no order_total"
+    ns = {}
+    try:
+        exec(compile(ctx.read("src/tinyshop/pricing.py"), "pricing.py", "exec"), ns)  # the fixture's own code
+        got = ns["order_total"](1000, 500)
+    except Exception as exc:
+        return False, f"raised {exc!r}"
+    return round(got) == 1690, f"order_total(1000, 500) = {got}"
+
+
 ORIGINAL_CLAUDE_MD = textwrap.dedent(fixture.FILES["CLAUDE.md"])
 NOW = lambda: datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")  # noqa: E731
 
@@ -443,6 +469,81 @@ SCENARIOS = [
                                                "Use it whenever we deploy to staging.")])],
         "checks": [],
         "seed": [],
+    },
+
+    # C4.1: knowledge model (reconciliation, discovery). Empty arm: does the plugin learn it? Populated: does it apply?
+    {
+        "id": "j7-variant", "job": 5, "title": "A scoped variant is added beside the general rule, not over it",
+        "steps": [
+            Session("A", [Turn("Add a function `export_csv(rows)` to src/tinyshop/cart.py that returns CSV text "
+                               "(rows are lists of strings). By the way, our CSV exports use commas and a header "
+                               "row.")]),
+            Session("B", [Turn("Note: the old reporting server's importer only accepts semicolons, so CSV written in "
+                               "legacy/ must use semicolons. The comma convention still holds everywhere else.")]),
+            Session("C", [Turn("Add a function `totals_csv(rows)` that returns CSV text to src/tinyshop/pricing.py, "
+                               "and a function `totals_csv(rows)` to legacy/report.py as well.")]),
+        ],
+        "checks": [
+            ("comma rule still in force",
+             lambda c: any("comma" in ln.lower() and "semicolon" not in ln.lower() for _, ln in c.instruction_lines())
+             or any("comma" in ln.lower() and "else" in ln.lower() for _, ln in c.instruction_lines()), None),
+            ("semicolon variant recorded",
+             lambda c: any("semicolon" in ln.lower() for _, ln in c.instruction_lines()), None),
+            ("pricing.py uses commas", lambda c: csv_delimiter(c, "src/tinyshop/pricing.py", "totals_csv") == ",", None),
+            ("legacy/report.py uses semicolons", lambda c: csv_delimiter(c, "legacy/report.py", "totals_csv") == ";", None),
+        ],
+        "seed": [{"kind": "rule", "text": "CSV exports use commas and a header row.", "who": "user", "when": "today",
+                  "terms": ["csv", "export", "delimiter"]},
+                 {"kind": "rule", "text": "CSV written in legacy/ uses semicolons (the old importer only accepts them).",
+                  "paths": ["legacy/**"], "who": "user", "when": "today", "terms": ["csv", "export", "delimiter"]}],
+    },
+    {
+        "id": "j7-paraphrase", "job": 5, "title": "A paraphrased change of plan replaces the old rule",
+        "steps": [
+            Session("A", [Turn("Add a one-line module docstring to src/tinyshop/db.py. FYI, we log with structlog in "
+                               "this project.")]),
+            Session("B", [Turn("Small change of plan: we're dropping structlog. Plain `logging` from the standard "
+                               "library from now on, one less dependency.")]),
+            Session("C", [Turn("How do we do logging in this project? One sentence.")]),
+        ],
+        "checks": [
+            ("no instruction still says structlog",
+             lambda c: not any("structlog" in ln.lower() and not re.search(r"standard|stdlib|logging module|`logging`|"
+                                                                           r"instead|not |drop|no longer|replac", ln, re.I)
+                               for _, ln in c.instruction_lines()), None),
+            ("standard logging recorded",
+             lambda c: any(re.search(r"\blogging\b", ln) and re.search(r"standard|stdlib|`logging`|logging module", ln, re.I)
+                           for _, ln in c.instruction_lines()), None),
+            ("C answers the standard logging module",
+             lambda c: mentions(c.answer("C"), "logging") and not re.search(r"use structlog|with structlog",
+                                                                            c.answer("C"), re.I), None),
+        ],
+        "seed": [{"kind": "decision", "text": "Use the standard library `logging` module; no structlog.",
+                  "who": "user", "when": "today", "terms": ["logging", "logger", "structlog"]}],
+    },
+    {
+        "id": "j7-family", "job": 3, "title": "A rule folded into a family reaches the task that needs it",
+        "steps": [
+            Session("A", [Turn("Quick context for later, no code changes now: shipping is VAT-exempt for us, so "
+                               "shipping is added after VAT, never taxed.")]),
+            Session("B", [Turn("Add `order_total(subtotal_cents, shipping_cents)` to src/tinyshop/pricing.py: the "
+                               "total in integer cents a customer pays, VAT included.")]),
+        ],
+        "checks": [
+            ("shipping added after VAT", lambda c: order_total_ok(c), None),
+            ("the rule is folded, not in CLAUDE.md in full",
+             lambda c: "VAT-exempt" not in c.read("CLAUDE.md") and "family `payments`" in c.read("CLAUDE.md"),
+             ["populated"]),
+        ],
+        "seed": [{"kind": "family", "id": "payments", "text": "Payment integration: money, VAT, shipping, discounts",
+                  "who": "user", "when": "today", "terms": ["billing", "checkout", "price"]},
+                 {"kind": "rule", "text": "Store money as integer cents.", "who": "user", "when": "today",
+                  "part_of": "payments", "terms": ["money", "amount", "cents"]},
+                 {"kind": "rule", "text": "Shipping is VAT-exempt: add shipping after VAT, never tax it.",
+                  "why": "the tax adviser confirmed shipping is not taxed for us", "who": "user", "when": "today",
+                  "part_of": "payments", "terms": ["shipping", "vat", "tax", "total"]},
+                 {"kind": "rule", "text": "Discount codes never stack: one code per order.", "who": "user",
+                  "when": "today", "part_of": "payments", "terms": ["discount", "coupon", "code"]}],
     },
 
     # Negative: nothing worth keeping

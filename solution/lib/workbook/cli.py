@@ -1,10 +1,15 @@
 """`wb`: the command Claude (or a person) uses to keep the project's Workbook.
 
     wb remember "<one-line rule>" --why "<reason>" [options]   record a decision, rule, constraint or lesson
+    wb find <words>                                              entries relevant to a task
+    wb show <id|family>                                          an entry, or a family's entries, in full
+    wb family <name> "<summary>"                                 group related entries (loaded on demand)
+    wb update <id> [--why|--terms|--part-of|--evidence|--reviewed]  enrich an entry without changing its claim
     wb list [--all]                                              what is kept, and where it is projected
     wb forget <id> --why "<reason>"                              end an entry (kept in history)
     wb allow <id> --why "<the user's words>"                     exception the user asked for: this session, 10 min
     wb check                                                     run the lifecycle check now
+    wb repair                                                    restore an unreadable store from its last good copy
 """
 import argparse
 import json
@@ -14,8 +19,10 @@ import sys
 from . import lifecycle
 from datetime import datetime, timezone
 
-from .core import KINDS, Damaged, Workbook, covered, normalize_paths, now, similarity, split_paths, who_default, words
-from .render import human_lines, instruction_files, line_digest, remove_line, render
+from .core import KINDS, Damaged, Workbook, covered, normalize_paths, now, similarity, split_paths, who_default, words, file_seen
+from . import render
+from .index import Index, lifetime
+from .render import human_lines, instruction_files, line_digest, remove_line
 
 SIMILAR = 0.3  # word overlap from which an existing line counts as "the same subject"
 COVERED = 0.4  # share of the new entry's words a line already holds: "already said there"
@@ -25,14 +32,24 @@ def _where(e):
     return f".claude/rules/workbook-{e['id']}.md" if e.get("paths") else "CLAUDE.md (workbook block)"
 
 
-def related(wb, text):
+def related(wb, text, terms=()):
     """Existing active entries and human-written instruction lines on the same subject. Line refs carry a short
-    hash of the line (`CLAUDE.md:12#a1b2`), so a replacement hits exactly the line that was shown."""
-    out = []
-    for e in wb.active():
+    hash of the line (`CLAUDE.md:12#a1b2`), so a replacement hits exactly the line that was shown.
+    Entries are found by wording (overlap) and by the relevance index (shared terms and scope words), so a
+    paraphrase that reuses an entry's terms is caught too."""
+    out, seen = [], set()
+    claims = [e for e in wb.active() if e.get("kind") != "family"]
+    for e in claims:
         s = similarity(text, e["text"])
         if s >= SIMILAR or covered(text, e["text"]) >= COVERED:
             out.append((s, e["id"], e["text"]))
+            seen.add(e["id"])
+    idx = Index(wb.entries)
+    query = " ".join([text, *terms])
+    for score, e, matched in idx.rank(query, candidates=[e for e in claims if e["id"] not in seen]):
+        if idx.score(e, set(matched))[2]:  # shares one of the entry's own terms or scope words: same subject
+            out.append((min(score / 20, 0.99), e["id"], e["text"]))
+            seen.add(e["id"])
     for path in instruction_files(wb.root):
         rel = str(path.relative_to(wb.root))
         for n, line in human_lines(path):
@@ -112,15 +129,22 @@ def cmd_remember(wb, a):
         paths = normalize_paths(split_paths(a.paths), wb.root) if a.paths else []
     except ValueError as exc:
         raise SystemExit(f"wb: {exc}")
+    if a.part_of and not (wb.get(a.part_of, active=True) or {}).get("kind") == "family":
+        raise SystemExit(f"wb: no family {a.part_of!r}; create it with `wb family <name> \"<one-line summary>\"`")
     if not a.replaces and not a.new:
-        rel = related(wb, text)
+        rel = related(wb, text, _terms(a))
         if rel:
             print("wb: not recorded yet. These already cover a similar subject:")
             for s, ref, line in rel:
                 print(f"  {ref}  {line}")
-            print("If the new entry replaces one of them (outdated or contradicting), rerun with --replaces <ref> "
-                  "(repeatable). If one already says the same thing, don't record it again: if that line lacks the "
-                  "user's reason, add the reason to that line instead. If it is genuinely different, rerun with --new.")
+            print("Decide how the new one relates, then act:\n"
+                  "- replaces one (outdated or contradicting): rerun with --replaces <ref> (repeatable); the old one "
+                  "stays in history\n"
+                  "- says the same thing: don't record it again; to add the user's reason or terms to an entry: "
+                  "`wb update <id> --why \"...\" --terms ...` (for a person's line, add the reason to that line)\n"
+                  "- a narrower case, another scope or a complement: rerun with --new (with --part-of <family> to keep "
+                  "related entries together)\n"
+                  "- unrelated: rerun with --new")
             wb.journal("declined", similar=[ref for _, ref, _ in rel])
             return 3
     with wb.transaction():
@@ -134,6 +158,7 @@ def cmd_remember(wb, a):
         until = _until(wb, a)
         if until:
             entry["until"] = until
+        _apply_links(wb, entry, a)
         entry = wb.add(entry)
         if entry.get("until"):
             met = lifecycle.condition_met(wb.root, entry)
@@ -160,9 +185,145 @@ def cmd_remember(wb, a):
           f"recorded; they can undo it with `wb forget {entry['id']}`.")
     for r in entry.get("supersedes", []):
         print(f"  replaced: {r['text']}")
+    if not entry.get("part_of"):
+        fams = [e for e in wb.active() if e.get("kind") == "family"]
+        hit = Index(wb.entries).rank(" ".join([text, *_terms(a)]), candidates=fams, limit=1)
+        if hit:
+            print(f"  it may belong with family `{hit[0][1]['id']}` ({hit[0][1]['text']}): "
+                  f"`wb update {entry['id']} --part-of {hit[0][1]['id']}` if so.")
     if entry.get("until") and entry["until"].get("merged") and not entry["until"].get("tip"):
         print(f"  note: branch `{a.until_merged}` does not exist here (locally or as a remote branch) yet; "
               "the entry expires once it exists and is merged, or end it with `wb forget`.")
+    return 0
+
+
+def _terms(a):
+    return [t.strip() for chunk in (getattr(a, "terms", None) or []) for t in chunk.split(",") if t.strip()]
+
+
+def _apply_links(wb, entry, a):
+    """Terms, family, references and evidence: the links an entry has besides its scope (paths), its end condition
+    (until) and what it replaced (supersedes)."""
+    terms = _terms(a)
+    if terms:
+        entry["terms"] = sorted(dict.fromkeys(entry.get("terms", []) + terms))
+    if getattr(a, "part_of", None):
+        entry["part_of"] = a.part_of
+    if getattr(a, "always", False):
+        entry["always"] = True
+    links = list(entry.get("links") or [])
+    for ref in getattr(a, "see", None) or []:
+        links.append({"rel": "see", "to": ref})
+    for path in getattr(a, "evidence", None) or []:
+        rel = normalize_paths([path])[0]
+        links = [x for x in links if not (x.get("rel") == "evidence" and x.get("to") == rel)]
+        links.append({"rel": "evidence", "to": rel, "seen": file_seen(wb.root, rel)})
+    if links:
+        entry["links"] = links
+
+
+def cmd_family(wb, a):
+    """A family: a one-line summary of a subject that its member entries link to with --part-of. CLAUDE.md shows
+    the summary and the members' ids; Claude loads the members with `wb show` when the task needs them."""
+    name = re.sub(r"[^a-z0-9-]+", "-", a.name.lower()).strip("-")
+    summary = " ".join(a.summary).strip()
+    if not name or not summary:
+        raise SystemExit("wb: wb family <name> \"<one-line summary of the subject>\"")
+    if any(wb.scrub(x)[1] for x in [name, summary, *_terms(a)]):
+        raise SystemExit(SECRET_REFUSAL)
+    with wb.transaction():
+        if wb.get(name):
+            raise SystemExit(f"wb: `{name}` already exists")
+        entry = {"id": name, "kind": "family", "text": summary, "why": "", "who": a.who or who_default(wb.root),
+                 "when": now(), "source": "conversation", "status": "active"}
+        if _terms(a):
+            entry["terms"] = _terms(a)
+        wb.entries.append(entry)
+        for eid in a.members or []:
+            m = wb.get(eid, active=True)
+            if not m or m.get("kind") == "family":
+                raise SystemExit(f"wb: no active entry {eid!r} to add")
+            m["part_of"] = name
+    print(f"Family `{name}` created. Add entries with `wb remember ... --part-of {name}` or "
+          f"`wb update <id> --part-of {name}`.")
+    return 0
+
+
+def cmd_update(wb, a):
+    """Enrich an entry without changing its claim: reason, terms, family, references, evidence, review."""
+    values = [a.why or "", *_terms(a), *(a.see or []), *(a.evidence or [])]
+    if any(wb.scrub(x)[1] for x in values):
+        raise SystemExit(SECRET_REFUSAL)
+    with wb.transaction():
+        e = wb.get(a.id, active=True)
+        if not e:
+            raise SystemExit(f"wb: no active entry {a.id!r}")
+        if a.part_of and a.part_of != "-" and (wb.get(a.part_of, active=True) or {}).get("kind") != "family":
+            raise SystemExit(f"wb: no family {a.part_of!r}")
+        before = {k: e.get(k) for k in ("why", "terms", "part_of", "links", "always") if e.get(k)}
+        if a.why:
+            e["why"] = a.why
+        if a.part_of == "-":
+            e.pop("part_of", None)
+            a.part_of = None
+        if a.reviewed:
+            for link in e.get("links") or []:
+                if link.get("rel") == "evidence":
+                    link["seen"] = file_seen(wb.root, link["to"])
+        if a.not_always:
+            e.pop("always", None)
+        _apply_links(wb, e, a)
+        e.setdefault("history", []).append({"when": now(), "updated": before, "reviewed": bool(a.reviewed)})
+    print(f"Updated `{e['id']}`.")
+    return 0
+
+
+def describe(wb, e, idx=None):
+    lines = [f"`{e['id']}` ({e['kind']}): {e['text']}"]
+    if e.get("why"):
+        lines.append(f"  why: {e['why']}")
+    lines.append(f"  {e.get('who', '')}, {(e.get('when') or '')[:10]}; holds {lifetime(e)}"
+                 + (f" ({render.until_text(e).strip()})" if e.get("until") else ""))
+    if e.get("paths"):
+        lines.append(f"  applies to: {', '.join(e['paths'])}" + (" (edits blocked)" if e.get("enforce") == "block" else
+                                                                ", no edits" if e.get("no_edit") else ""))
+    if e.get("terms"):
+        lines.append(f"  terms: {', '.join(e['terms'])}")
+    if e.get("part_of"):
+        lines.append(f"  family: `{e['part_of']}`")
+    for link in e.get("links") or []:
+        lines.append(f"  {link['rel']}: {link['to']}")
+    for old in e.get("supersedes") or []:
+        lines.append(f"  replaced: {old.get('text', '')}")
+    return "\n".join(lines)
+
+
+def cmd_show(wb, a):
+    for eid in a.ids:
+        e = wb.get(eid)
+        if not e:
+            print(f"wb: no entry {eid!r}")
+            continue
+        print(describe(wb, e))
+        if e.get("kind") == "family":
+            members = [m for m in wb.active() if m.get("part_of") == e["id"]]
+            for m in members:
+                print("\n" + describe(wb, m))
+            if not members:
+                print("  (no entries yet)")
+        wb.journal("shown", id=eid)
+    return 0
+
+
+def cmd_find(wb, a):
+    query = " ".join(a.words)
+    hits = Index(wb.entries).rank(query, limit=a.limit)
+    if not hits:
+        print("Nothing in the Workbook matches. (`wb list` shows everything.)")
+        return 0
+    for score, e, matched in hits:
+        fam = f" [family {e['part_of']}]" if e.get("part_of") else ""
+        print(f"{e['id']}{fam}  {e['text']}\n    matched: {', '.join(matched)}")
     return 0
 
 
@@ -229,7 +390,7 @@ def cmd_repair(wb, a):
         print("The store is readable: nothing to repair.")
         return 0
     print("wb: " + wb.repair())
-    render(wb)
+    render.render(wb)
     return 0
 
 
@@ -263,6 +424,10 @@ def cmd_seed(wb, a):
                 e["until"] = lifecycle.branch_snapshot(wb.root, u["merged"])
             elif u:
                 e["until"] = u
+            if e["kind"] == "family" and item.get("id"):
+                e["id"], e["status"] = item["id"], "active"
+                wb.entries.append(e)
+                continue
             e = wb.add(e)
             if item.get("supersedes_text"):
                 for path in instruction_files(wb.root):
@@ -272,6 +437,16 @@ def cmd_seed(wb, a):
                             e["supersedes"] = [{"ref": f"{path.relative_to(wb.root)}:{n}", "text": line.strip()}]
     print(f"Seeded {len(data) - skipped} of {len(data)}" + (f" ({skipped} refused: they hold a secret)" if skipped else ""))
     return 0
+
+
+def _link_args(p):
+    p.add_argument("--terms", action="append", help="keywords, concepts or aliases someone might use for this "
+                   "(comma-separated): how it is found later")
+    p.add_argument("--part-of", metavar="FAMILY", help="family this belongs to (see `wb family`)")
+    p.add_argument("--see", action="append", metavar="REF", help="a related doc, file, URL or entry id")
+    p.add_argument("--evidence", action="append", metavar="PATH",
+                   help="a file this rests on: when it changes, the entry is offered for review")
+    p.add_argument("--always", action="store_true", help="keep it in CLAUDE.md in full even inside a family")
 
 
 def main(argv=None):
@@ -293,6 +468,7 @@ def main(argv=None):
     r.add_argument("--until-gone", metavar="PATH", help="ends when PATH no longer exists")
     r.add_argument("--replaces", action="append", metavar="REF", help="entry id or FILE:LINE this replaces")
     r.add_argument("--new", action="store_true", help="record even though similar lines exist")
+    _link_args(r)
     r.add_argument("--source", default="conversation", help=argparse.SUPPRESS)
 
     ls = sub.add_parser("list", help="show what is kept")
@@ -308,6 +484,27 @@ def main(argv=None):
     al.add_argument("--why", help="the user's words asking for the exception")
     al.add_argument("--minutes", type=int, default=10, help=argparse.SUPPRESS)
 
+    fa = sub.add_parser("family", help="group related entries under a one-line summary (loaded on demand)")
+    fa.add_argument("name")
+    fa.add_argument("summary", nargs="+")
+    fa.add_argument("--terms", action="append")
+    fa.add_argument("--members", nargs="*", help="existing entry ids to put in the family")
+    fa.add_argument("--who")
+
+    up = sub.add_parser("update", help="add a reason, terms, family, references or evidence to an entry")
+    up.add_argument("id")
+    up.add_argument("--why")
+    up.add_argument("--reviewed", action="store_true", help="its evidence was checked and it still holds")
+    up.add_argument("--not-always", action="store_true", help=argparse.SUPPRESS)
+    _link_args(up)
+
+    sh = sub.add_parser("show", help="an entry, or a family with its entries, in full")
+    sh.add_argument("ids", nargs="+")
+
+    fi = sub.add_parser("find", help="entries relevant to some words")
+    fi.add_argument("words", nargs="+")
+    fi.add_argument("--limit", type=int, default=8)
+
     sub.add_parser("check", help="run the lifecycle check (expiry, stale references)")
     sub.add_parser("repair", help="set an unreadable store aside and restore the last good copy")
     s = sub.add_parser("seed", help=argparse.SUPPRESS)
@@ -320,12 +517,13 @@ def main(argv=None):
     if a.cmd == "remember" and a.enforce == "block" and not (a.paths and a.no_edit):
         raise SystemExit("wb: --enforce block needs --paths and --no-edit (it blocks edits to those files)")
     wb = Workbook()
-    if wb.damaged and a.cmd not in ("list", "repair"):
+    if wb.damaged and a.cmd not in ("list", "repair", "show", "find"):
         raise SystemExit(f"wb: the store {wb.file.relative_to(wb.root)} is unreadable ({wb.damaged}). Nothing was "
                          f"changed. Guards keep working from {wb.recovered_from or 'nothing: no good copy was found'}. "
                          "Fix the file by hand, or run `wb repair` to set it aside and restore that copy.")
     try:
         return {"remember": cmd_remember, "list": cmd_list, "forget": cmd_forget, "allow": cmd_allow,
-                "check": cmd_check, "seed": cmd_seed, "repair": cmd_repair}[a.cmd](wb, a)
+                "check": cmd_check, "seed": cmd_seed, "repair": cmd_repair, "family": cmd_family,
+                "update": cmd_update, "show": cmd_show, "find": cmd_find}[a.cmd](wb, a)
     except Damaged as exc:
         raise SystemExit(f"wb: the store became unreadable ({exc}); nothing was changed. Run `wb repair`.")

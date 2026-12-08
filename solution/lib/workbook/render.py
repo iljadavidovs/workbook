@@ -62,10 +62,28 @@ def scoped_index(entries):
     return ["- Rules for some paths load when you work there; `wb list` shows them all: " + ", ".join(parts) + more + "."]
 
 
+def family_lines(families, members):
+    """A family in CLAUDE.md: its one-line summary and the ids of its entries, which Claude loads with `wb show` when
+    the task touches the subject (progressive disclosure: the summary costs one line, however big the family)."""
+    out = []
+    for f in sorted(families, key=lambda f: f["id"]):
+        ids = [m["id"] for m in members if m.get("part_of") == f["id"]]
+        listed = ", ".join(f"`{i}`" for i in ids[:6]) + (f" and {len(ids) - 6} more" if len(ids) > 6 else "")
+        tail = f" Entries: {listed}; read them with `wb show {f['id']}` before working on this." if ids else ""
+        out.append(f"- {f['text'].rstrip('.')}. (family `{f['id']}`){tail}")
+    return out
+
+
 def block_text(entries, scoped=()):
+    """The CLAUDE.md block: entries in full, families as one line each, and the index of folder rules."""
+    from .index import folded
     if not entries and not scoped:
         return ""
-    return "\n".join([BEGIN, HEADER, *map(entry_line, _sorted(entries)), *scoped_index(scoped), END])
+    families = {e["id"]: e for e in entries if e.get("kind") == "family"}
+    full = [e for e in entries if e.get("kind") != "family" and not folded(e, families)]
+    folded_ = [e for e in entries + list(scoped) if e.get("kind") != "family" and folded(e, families)]
+    return "\n".join([BEGIN, HEADER, *map(entry_line, _sorted(full)), *family_lines(families.values(), folded_),
+                      *scoped_index(scoped), END])
 
 
 # ---------- ownership: the plugin changes only what it can prove it wrote ----------

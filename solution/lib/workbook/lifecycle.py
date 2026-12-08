@@ -6,7 +6,7 @@
 import re
 from datetime import datetime, timezone
 
-from .core import git, git_ok, literal_prefix, now, path_matches
+from .core import file_seen, git, git_ok, literal_prefix, now, path_matches
 from .render import human_lines, instruction_files
 
 
@@ -293,6 +293,25 @@ def unused(wb):
     return [e for e in wb.active() if e.get("paths") and e.get("when", "")[:16] <= since[:16] and e["id"] not in recent]
 
 
+def evidence_changed(wb):
+    """Entries resting on a file (`--evidence`) that changed since: their claim may no longer hold. Not an expiry:
+    a changed dependency file does not prove a workaround obsolete. Offered once per change."""
+    offered = {(ev.get("id"), ev.get("seen")) for ev in wb.read_journal() if ev.get("kind") == "evidence-offered"}
+    notes = []
+    for e in wb.active():
+        for link in e.get("links") or []:
+            if link.get("rel") != "evidence":
+                continue
+            now_seen = file_seen(wb.root, link["to"])
+            if now_seen != link.get("seen") and (e["id"], now_seen) not in offered:
+                wb.journal("evidence-offered", id=e["id"], seen=now_seen)
+                change = "is gone" if now_seen == "missing" else "changed"
+                notes.append(f"- `{e['id']}` rests on `{link['to']}`, which {change} since it was recorded: "
+                             f"\"{e['text']}\". Check it still holds before relying on it; then `wb update {e['id']} "
+                             f"--reviewed`, or replace/forget it.")
+    return notes
+
+
 REPORT_MAX = 5  # items per kind of finding at session start; `wb check` lists them all
 
 
@@ -325,6 +344,7 @@ def session_report(wb, full=False):
         gone.append(f"- `{e['id']}` names `{ref}`, which {where}: \"{e['text']}\". If it no longer applies, "
                     f"`wb forget {e['id']} --why \"...\"`; if what it names moved, re-record it with `--replaces {e['id']}`.")
     groups.append(gone)
+    groups.append(evidence_changed(wb))
     idle = unused(wb)
     for e in idle:
         wb.journal("retire-offered", id=e["id"])

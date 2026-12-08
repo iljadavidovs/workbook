@@ -232,6 +232,15 @@ def who_default(root):
     return name or "user"
 
 
+def file_seen(root, rel):
+    """A short fingerprint of a file's content, to notice later that the evidence for an entry changed."""
+    p = root / rel
+    try:
+        return hashlib.sha256(p.read_bytes()).hexdigest()[:12] if p.is_file() else "missing"
+    except OSError:
+        return "unreadable"
+
+
 # ---------- store ----------
 
 class Damaged(Exception):

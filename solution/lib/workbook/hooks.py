@@ -142,14 +142,43 @@ def cue_in(prompt):
     return any(CUE.search(s) and not ONE_OFF.search(s) for s in statements(prompt))
 
 
+DISCOVER_MAX = 3  # references per prompt
+
+
+def discover(inp, wb, prompt):
+    """Knowledge that bears on this prompt but is not in context: family members (CLAUDE.md shows only their family's
+    summary) and folder rules (they load when a matching file is read, which may come too late). Ranked by the
+    relevance index; each entry is named at most once per session. Nothing relevant: ''."""
+    from .index import Index, folded
+    session = inp.get("session_id", "")
+    idx = Index(wb.entries)
+    if not idx.entries:
+        return ""
+    surfaced = {ev.get("id") for ev in wb.read_journal() if ev.get("kind") == "surfaced" and ev.get("session") == session}
+    candidates = [e for e in idx.entries if e.get("kind") != "family" and e["id"] not in surfaced
+                  and (folded(e, idx.families) or e.get("paths"))]
+    hits = idx.rank(prompt, candidates, limit=DISCOVER_MAX)
+    if not hits:
+        return ""
+    lines = []
+    for _, e, matched in hits:
+        wb.journal("surfaced", session=session, id=e["id"], matched=matched)
+        where = f" (family `{e['part_of']}`)" if e.get("part_of") else f" (for {', '.join(e['paths'])})"
+        text = e["text"] if len(e["text"]) <= 160 else e["text"][:157] + "..."
+        lines.append(f"- `{e['id']}`{where}: {text}")
+    return ("[workbook] Kept knowledge that may bear on this request, not yet in context (`wb show <id>` gives the "
+            "reason and the rest of its family; ignore what does not apply):\n" + "\n".join(lines))
+
+
 def prompt_submit(inp, wb):
     prompt = inp.get("prompt") or ""
-    if not cue_in(prompt):
-        trace("UserPromptSubmit", cue=False)
-        return None
-    wb.journal("cue", session=inp.get("session_id", ""), prompt=prompt)  # scrubbed whole, then clipped
-    trace("UserPromptSubmit", cue=True, injected=len(PROMPT_CUE))
-    return context("UserPromptSubmit", PROMPT_CUE)
+    found = discover(inp, wb, prompt)
+    cue = cue_in(prompt)
+    if cue:
+        wb.journal("cue", session=inp.get("session_id", ""), prompt=prompt)  # scrubbed whole, then clipped
+    text = "\n\n".join(x for x in (found, PROMPT_CUE if cue else "") if x)
+    trace("UserPromptSubmit", cue=cue, discovered=bool(found), injected=len(text))
+    return context("UserPromptSubmit", text) if text else None
 
 
 # ---------- PreToolUse: guards ----------
