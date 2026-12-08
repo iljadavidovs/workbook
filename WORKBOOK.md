@@ -8,12 +8,12 @@ A Claude Code plugin that gives Claude a project memory that **compounds**: each
 
 Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen project. → `docs/challenge/brief.md`
 
-## Current state — 2026-12-08, C4 done
+## Current state — 2026-12-08, C4.1 done
 
-- **C0–C3 done:** concept, eval harness (`evals/`, fixture `tinyshop`, 15 scenarios), plugin (Entry store, `wb`, scrubber, hooks, CLAUDE.md block + path rules, lifecycle without model calls, `wb allow`).
-- **C4 done:** field trials on a real project and on this repo (`evals/field.py`); fixes from real use: notes instead of stops for content rules, scoped-rule index line, remote branches, retire unused scoped rules, `@imports` followed, coverage-based duplicate check, per-session settling. 45 unit tests; `code-review` done (7 findings, all fixed).
-- **Official C4 (Sonnet, 15 scenarios): Vanilla 53/70 → Empty 68/70 (+2% cost) / Populated 70/70.** Opus subset 27/27. Dogfood day: 11 hook events, 2.7k chars injected. → `docs/eval/experiments.md`
-- Next: C5 (freeze: security review, demo + video script, README, merge; publishing is the user's call).
+- **C0–C4 done:** concept, eval harness (`evals/`, fixture `tinyshop`), plugin (Entry store, `wb`, scrubber, hooks, CLAUDE.md block + path rules, lifecycle, `wb allow`), field trials (`evals/field.py`).
+- **C4.1 done** (external audit + learning): one persistence boundary (`transaction()`), damaged-store recovery that keeps guards working, ownership hashes, destination-only guards, execution-time violation counting, sanitized failure templates; terms + relevance index with prompt discovery, families (`part-of`) for progressive disclosure, evidence links, Skill. Security review: 2 fixes (secret echoed in error output; unsafe ids from a committed store). 99 unit tests.
+- **Official C4.1 (Sonnet, 18 scenarios): Vanilla 79/102 → Empty 101/102 (one grader miss, fixed) / Populated 103/103.** Opus empty subset 37/37. → `docs/eval/experiments.md`
+- README rewritten for hand-in. Next: demo project + video script (C5).
 
 ## Hard constraints
 
@@ -46,6 +46,11 @@ Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen projec
 | D16 | Stop only for "don't touch" rules; content rules get a once-per-session note when a matching file is written. | Field trial: stopping an unrelated edit taught Claude to retry blindly. | done |
 | D17 | Field trials run third-party code never: safe tool list (read, edit, git, `wb`); real execution only on our own repo. | Environment rule for untrusted downloads. | done |
 | D18 | Plugin is not enabled via this repo's `.claude/settings.json`. | Cloud sessions don't load repo-declared marketplaces; would affect local users silently. Dogfood via `--plugin-dir`. | done |
+| D19 | Every write goes through one `transaction()` (lock, reload, scrub all fields, atomic write, last-good backup, render). | Audit: scattered writes missed scrubbing and lost concurrent updates. | done |
+| D20 | A damaged store is read-only and enforces from the last good copy (local, else git HEAD) until `wb repair`. | Guards must survive corruption, not just their Markdown. | done |
+| D21 | Discovery is deterministic: an index over terms/text ranks entries for a prompt; it offers only knowledge not already in context (folder rules, family members); nothing when nothing matches. Same matcher for `remember`, `find`, revalidation. | User: automatic discovery, no extra model calls, no noise. | done |
+| D22 | Families via `part-of`: one slim line in CLAUDE.md, members loaded with `wb show`. Always-on rules and guards never depend on retrieval. | Progressive disclosure without a master document. | done |
+| D23 | Failures are kept as sanitized command templates, never raw commands/output; a value recognised as secret is removed from the whole record. | Audit + security review. | done |
 
 ## Trajectory and checkpoints
 
@@ -70,6 +75,8 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 - Populated arm is cheaper than empty: compiled knowledge saves exploration.
 - Grader misses still happen (C2-R, C3-1, C3-4). Read the transcript before blaming the plugin.
 - Exceptions need a session boundary: a time window alone leaked into the next session (C3-3).
+- An outside audit finds boundary bugs (secrets in reasons, lost guards, deleted human files) that behavioural scenarios never exercise.
+- Learning must be measured on an empty store; populated runs only show application.
 - Real use found what 70 checks didn't: friction, invisible folder rules, imported instruction files, dialogue-made duplicates (C4-F1..F3).
 - In a real repo, vanilla reworded an exception message the maintainer had said Flask depends on; the plugin prevented it.
 
@@ -79,10 +86,9 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 
 ## Next steps (C5, by Dec 9 06:00 UTC)
 
-1. Security review of `solution/` (secrets never persisted; hooks never break a session; no network).
-2. README final: install, what it writes, the six jobs with evidence, field-trial findings, limits.
-3. Demo project + video script (a short workday showing each job; not client code).
-4. Merge to `main`; ask the user before making the repo public.
+1. Demo project (`demo/`, invented, no client code) + video script under 3 minutes; dry-run the prompts headless.
+2. Final `./check`, merge to `main`.
+3. Ask the user before making the repo public; the user records and submits the video.
 
 ## Artifacts
 
