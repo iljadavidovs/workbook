@@ -330,15 +330,27 @@ def on_failure(inp, wb, error_text):
     return None
 
 
+WB_SETTLES = re.compile(r"\bwb\s+(?:remember|forget|allow)\b")
+
+
+def settled_by_wb(inp, wb):
+    """This session ran `wb remember/forget/allow`: the moment is dealt with, whatever wb answered (recorded,
+    or declined as already said). Not a failure to learn from either (`wb` exits 3 when it declines)."""
+    if inp.get("tool_name") == "Bash" and WB_SETTLES.search((inp.get("tool_input") or {}).get("command", "")):
+        wb.journal("settled", session=inp.get("session_id", ""))
+        return True
+    return False
+
+
 def tool_failure(inp, wb):
-    if inp.get("tool_name") != "Bash" or inp.get("is_interrupt"):
+    if inp.get("tool_name") != "Bash" or inp.get("is_interrupt") or settled_by_wb(inp, wb):
         return None
     return on_failure(inp, wb, str(inp.get("error", "")))
 
 
 def post_tool(inp, wb):
     """Bash that exited 0 but failed behind a pipe (`cmd | tail`) still counts as a failure."""
-    if inp.get("tool_name") != "Bash":
+    if inp.get("tool_name") != "Bash" or settled_by_wb(inp, wb):
         return None
     command = (inp.get("tool_input") or {}).get("command", "").strip()
     if "|" not in command or only_reads(command):
@@ -357,8 +369,8 @@ def stop(inp, wb):
         return None
     session = inp.get("session_id", "")
     events = wb.read_journal()
-    last_settled = max([ev["t"] for ev in events if ev.get("kind") == "recorded"
-                        or (ev.get("kind") == "reviewed" and ev.get("session") == session)] or [""])
+    last_settled = max([ev["t"] for ev in events if ev.get("kind") in ("settled", "reviewed")
+                        and ev.get("session") == session] or [""])
     pending = [ev for ev in events if ev.get("session") == session and ev.get("kind") in ("cue", "failure")
                and ev["t"] > last_settled]
     if not pending:

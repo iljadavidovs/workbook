@@ -8,12 +8,12 @@ A Claude Code plugin that gives Claude a project memory that **compounds**: each
 
 Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen project. → `docs/challenge/brief.md`
 
-## Current state — 2026-12-08, C3 done
+## Current state — 2026-12-08, C4 done
 
-- **C0–C2 done:** concept, eval harness (`evals/`, fixture `tinyshop`), plugin MVP (Entry store, `wb`, scrubber, hooks, CLAUDE.md block + path rules).
-- **C3 done:** lifecycle without model calls: rules follow renamed code (git renames, text and why rewritten, history kept), entries naming deleted files are reported, `--until-gone`; enforcement exception `wb allow` (bound to the asking session, 10 min, rule stays). 3 new scenarios (j2-gone, j2-moved, j6-override); 35 unit tests; `code-review` done (7 findings, all fixed).
-- **Official C3 (Sonnet, 15 scenarios): Vanilla 51/70 → Empty 70/70 (+8% cost) / Populated 70/70 (+5%).** Opus subset: 19/23 → 22/23. → `docs/eval/experiments.md`
-- Next: C4 (dogfood on this repo, iterate, retire unused entries).
+- **C0–C3 done:** concept, eval harness (`evals/`, fixture `tinyshop`, 15 scenarios), plugin (Entry store, `wb`, scrubber, hooks, CLAUDE.md block + path rules, lifecycle without model calls, `wb allow`).
+- **C4 done:** field trials on a real project and on this repo (`evals/field.py`); fixes from real use: notes instead of stops for content rules, scoped-rule index line, remote branches, retire unused scoped rules, `@imports` followed, coverage-based duplicate check, per-session settling. 45 unit tests; `code-review` done (7 findings, all fixed).
+- **Official C4 (Sonnet, 15 scenarios): Vanilla 53/70 → Empty 68/70 (+2% cost) / Populated 70/70.** Opus subset 27/27. Dogfood day: 11 hook events, 2.7k chars injected. → `docs/eval/experiments.md`
+- Next: C5 (freeze: security review, demo + video script, README, merge; publishing is the user's call).
 
 ## Hard constraints
 
@@ -43,6 +43,9 @@ Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen projec
 | D13 | Iterate on Sonnet; Opus spot-check per checkpoint. | C2 Opus subset agrees with Sonnet (plugin 24/24). | done |
 | D14 | Rules follow their code: when git shows the scoped files were renamed, the entry is retargeted automatically (and reported); otherwise only reported. | Deterministic evidence; vanilla leaves the rule behind (j2-moved). | done |
 | D15 | Exceptions via `wb allow` (session-bound, 10 min, the user's words kept); `wb forget` only to drop a rule. | A block without an exit forces deleting the rule (j6-override). | done |
+| D16 | Stop only for "don't touch" rules; content rules get a once-per-session note when a matching file is written. | Field trial: stopping an unrelated edit taught Claude to retry blindly. | done |
+| D17 | Field trials run third-party code never: safe tool list (read, edit, git, `wb`); real execution only on our own repo. | Environment rule for untrusted downloads. | done |
+| D18 | Plugin is not enabled via this repo's `.claude/settings.json`. | Cloud sessions don't load repo-declared marketplaces; would affect local users silently. Dogfood via `--plugin-dir`. | done |
 
 ## Trajectory and checkpoints
 
@@ -67,17 +70,19 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 - Populated arm is cheaper than empty: compiled knowledge saves exploration.
 - Grader misses still happen (C2-R, C3-1, C3-4). Read the transcript before blaming the plugin.
 - Exceptions need a session boundary: a time window alone leaked into the next session (C3-3).
+- Real use found what 70 checks didn't: friction, invisible folder rules, imported instruction files, dialogue-made duplicates (C4-F1..F3).
+- In a real repo, vanilla reworded an exception message the maintainer had said Flask depends on; the plugin prevented it.
 
 ## Open questions
 
-- Does the briefing deny annoy real users? Watch it while dogfooding (C4).
+- Recipes (D4, Skills from repeated procedures) have not emerged from use yet; build only if a field trial shows a repeated multi-step procedure.
 
-## Next steps (C4)
+## Next steps (C5, by Dec 9 06:00 UTC)
 
-1. Dogfood: install the plugin on this repo; let it keep decisions D1–D15 and constraints (WORKBOOK.md stays the compact entry point).
-2. Retire unused: report entries never matched by any write or read in N sessions; offer `wb forget`.
-3. Try it on a real public project with `./try-plugin` (not this repo) and fix what real use shows.
-4. Then C5: security review, demo project + video script, README final, merge, publish (user decides when).
+1. Security review of `solution/` (secrets never persisted; hooks never break a session; no network).
+2. README final: install, what it writes, the six jobs with evidence, field-trial findings, limits.
+3. Demo project + video script (a short workday showing each job; not client code).
+4. Merge to `main`; ask the user before making the repo public.
 
 ## Artifacts
 
@@ -86,4 +91,4 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 - `docs/design/concept.md` — Workbook-as-compiler concept, Entry model, job mapping.
 - `docs/eval/strategy.md` — three arms, fixture, scenarios, graders.
 - `docs/eval/experiments.md` — every eval run: hypothesis, result, cost, verdict.
-- `evals/README.md` — how to run the harness.
+- `evals/README.md` — how to run the harness; `evals/field.py` — field trials on real projects.

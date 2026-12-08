@@ -15,3 +15,13 @@ python3 evals/run.py --arm populated             # plugin, store seeded from eac
 - Output: `evals/results/<stamp>-<arm>/summary.{md,json}` is committed; transcripts (`*.jsonl`) are gitignored because they can hold the canary.
 - Plugin arms export `WORKBOOK_TRACE=<results>/<scenario>/trace.jsonl` so the plugin can log what it injected and blocked.
 - Known limit: parallel scenarios (`-j`) share `~/.claude` and the plugin data folder. The plugin must key its machine-local state by project path; use `-j 1` when debugging cross-talk.
+
+## Field trials
+
+`evals/field.py` plays a realistic, ungraded workday on a real project (a public repo at a pinned commit, or this
+repo) with and without the plugin, and writes `results/<stamp>-field-<trial>-<arm>/report.md`: prompts, answers,
+every `wb` command, what the hooks injected, and the instruction files at the end.
+
+    python3 evals/field.py --list
+    python3 evals/field.py itsdangerous --arm empty            # safe tools: the project's code is never run
+    python3 evals/field.py workbook --arm empty --tools all    # this repo (own code)

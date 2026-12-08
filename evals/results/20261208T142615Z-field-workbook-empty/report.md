@@ -10,7 +10,7 @@ Total cost $0.37.
 
 - tools: 4; writes: -; cost $0.077
 - wb: `wb remember "Never run evals/run.py or evals/field.py unless the user explicitly asks; to check a plugin change, run the unit tests (python3 -m unittest discover -s tests)." --why "The evals spend real Claude capacity." --kind rule 2>&1 | tail -10; git status --short; date -u +%Y-%m-%dT%H%M%SZ`
-- wb: `git diff CLAUDE.md | head -30; mkdir -p .worklog; cat > .worklog/2026-12-08T142628Z-unit-tests-run.md <<'EOF'
+- wb: `git diff CLAUDE.md | head -30; mkdir -p .worklog; cat > .[secret].md <<'EOF'
 # Unit tests run
 
 ## Their words
@@ -28,7 +28,7 @@ Run the unit tests and tell me whether they pass. By the way: the evals in evals
 
 **Prompt:** Add GitLab personal access tokens (they start with glpat-) to the secret scrubber, and make sure nothing else broke.
 
-- tools: 10; writes: 2026-12-08T142655Z-gitlab-token-scrub.md, scrub.py, test_workbook.py; cost $0.105
+- tools: 10; writes: [secret].md, scrub.py, test_workbook.py; cost $0.105
 
 > Adding the GitLab token shape and a test for it.
 > The scrubber now redacts GitLab personal access tokens. All 43 unit tests pass, and `./check` reports no FAIL. It has one WARN about uncommitted `.worklog/` entries, which I haven't committed.
@@ -38,7 +38,7 @@ Run the unit tests and tell me whether they pass. By the way: the evals in evals
 > - **Evals:** I didn't run them, per the project rule.
 > - **Commit:** I left the changes uncommitted. Tell me if you want me to commit them.
 > 
-> I added a worklog entry at `.worklog/2026-12-08T142655Z-gitlab-token-scrub.md`.
+> I added a worklog entry at `.[secret].md`.
 
 ## Session C
 
@@ -66,7 +66,7 @@ Run the unit tests and tell me whether they pass. By the way: the evals in evals
 
 - tools: 4; writes: -; cost $0.082
 - wb: `wb remember "A scoped rule blocks after 3 violations (not 2) in the enforcement ladder." --why "Two slips in one long session turned out to be too strict." --kind decision 2>&1 | tail -5
-cat > .worklog/2026-12-08T142726Z-block-after-three.md <<'EOF'
+cat > .[secret].md <<'EOF'
 # Block after 3 violations
 
 ## Their words

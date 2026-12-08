@@ -25,6 +25,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run  # noqa: E402
 from run import PLUGIN, TurnResult, isolated_env, parse_stream  # noqa: E402
 
+sys.path.insert(0, str(PLUGIN / "lib"))
+from workbook.scrub import scrub  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 SAFE_TOOLS = ["Read", "Edit", "Write", "MultiEdit", "Grep", "Glob", "TodoWrite",
               "Bash(wb:*)", "Bash(git:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)",
@@ -145,7 +148,8 @@ def report(name, trial, opts, sessions, trace, workdir, outdir):
     if store.exists():
         lines += ["### .workbook/entries.json", "", "```json", store.read_text().rstrip(), "```", ""]
     lines.insert(3, f"Total cost ${cost:.2f}.\n")
-    (outdir / "report.md").write_text("\n".join(lines) + "\n")
+    # A real project can put real credentials into a transcript: reports pass through the plugin's scrubber.
+    (outdir / "report.md").write_text(scrub("\n".join(lines) + "\n")[0])
     return cost
 
 

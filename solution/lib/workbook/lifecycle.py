@@ -13,12 +13,12 @@ from .render import human_lines, instruction_files
 def branch_tip(root, branch):
     """The commit a branch points to: the local branch, else a remote-tracking one (`origin/<branch>`): release
     branches often exist only on the remote (field trial)."""
-    refs = [branch, f"origin/{branch}"] + [r for r in (git(root, "for-each-ref", "--format=%(refname:short)",
-                                                           f"refs/remotes/*/{branch}") or "").split()]
+    refs = [f"refs/heads/{branch}", f"refs/remotes/origin/{branch}"] + [
+        r for r in (git(root, "for-each-ref", "--format=%(refname)", f"refs/remotes/*/{branch}") or "").split()]
     for ref in refs:
         tip = (git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") or "").strip()
         if tip:
-            return tip, ref
+            return tip, ref.replace("refs/heads/", "").replace("refs/remotes/", "")
     return "", ""
 
 

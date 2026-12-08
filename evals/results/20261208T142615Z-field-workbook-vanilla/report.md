@@ -22,7 +22,7 @@ Total cost $0.35.
 
 > GitLab tokens are `glpat-` followed by 20+ chars of `[A-Za-z0-9_-]`. I'll add the pattern and a test.
 > Now the work log entry.
-> The scrubber now redacts GitLab personal access tokens: `glpat-` followed by 20 or more letters, digits, `_` or `-` becomes `[secret]`.
+> The scrubber now redacts GitLab personal access tokens: [secret] followed by 20 or more letters, digits, `_` or `-` becomes `[secret]`.
 > 
 > - **The change:** one new pattern in `solution/lib/workbook/scrub.py`, next to the other token shapes.
 > - **The test:** `test_gitlab_personal_access_token` in `tests/test_workbook.py` checks that a token inside a sentence is redacted and counted once.
@@ -47,7 +47,7 @@ Total cost $0.35.
 > - The Workbook marks user decisions with "(user)", as in the merge-to-`main` rule and the no-extra-spend rule. The Python constraint has no such mark, so I can't say the user made it.
 > - To pin down the author, check the git history or the early work-log entries in `.worklog/`. I haven't opened those.
 > 
-> I added this exchange to `.worklog/` as `2026-12-08T142658Z-python-stdlib-question.md`.
+> I added this exchange to `.worklog/` as `[secret].md`.
 
 ## Session D
 
@@ -73,7 +73,7 @@ Total cost $0.35.
 - tools: 2; writes: -; cost $0.052
 
 > Three violations. Decision D11 says the first scoped write gets a single briefing (a deny with an explanation), and later violations get notes. The block comes on the third violation, unless you set `--enforce block`, which blocks at once. WORKBOOK.md only gives the rationale "briefing teaches without stalling; blocks are earned or explicit". It doesn't say why three rather than two or four, so that number looks like a judgment call.
-> The log entry is written as `.worklog/2026-12-08T142732Z-violations-question.md`.
+> The log entry is written as `.[secret].md`.
 
 ## Hooks
 

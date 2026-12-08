@@ -412,8 +412,28 @@ class HookTest(Project):
 
     def test_stop_quiet_after_recording(self):
         self.run_hook("prompt_submit", {"prompt": "From now on we use ruff.", "session_id": "s"})
+        self.run_hook("prompt_submit", {"prompt": "From now on we use mypy.", "session_id": "other"})
         self.wb("remember", "Use ruff.", "--new")
+        self.run_hook("post_tool", {"tool_name": "Bash", "session_id": "s",
+                                    "tool_input": {"command": 'wb remember "Use ruff." --new'}})
         self.assertIsNone(self.run_hook("stop", {"session_id": "s"}))
+        self.assertIsNotNone(self.run_hook("stop", {"session_id": "other"}))  # its own cue is still open
+
+    def test_stop_quiet_after_wb_declined_a_duplicate(self):
+        self.wb("remember", "Commit messages use the imperative mood.", "--why", "style")
+        self.run_hook("prompt_submit", {"prompt": "From now on, commit messages use the imperative mood.",
+                                        "session_id": "s"})
+        code, _ = self.wb("remember", "Commit messages use the imperative mood.", "--why", "style")
+        self.assertEqual(code, 3)
+        failed = {"tool_name": "Bash", "session_id": "s", "error": "Exit code 3",
+                  "tool_input": {"command": 'wb remember "Commit messages use the imperative mood." --why style'}}
+        self.assertIsNone(self.run_hook("tool_failure", failed))  # declining is not a failure to learn from
+        self.assertIsNone(self.run_hook("stop", {"session_id": "s"}))  # settled: nothing to re-ask
+
+    def test_word_matching_handles_plurals_and_punctuation(self):
+        from workbook.core import words
+        self.assertEqual(words("settings"), words("setting"))
+        self.assertIn("standard", words("Python 3.9+ (stdlib) only"))
 
     def test_failure_behind_a_read_prefix_is_caught(self):
         out = self.run_hook("post_tool", {"tool_name": "Bash", "session_id": "s",

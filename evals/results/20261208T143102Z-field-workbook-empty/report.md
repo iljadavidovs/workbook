@@ -10,7 +10,7 @@ Total cost $0.36.
 
 - tools: 4; writes: -; cost $0.068
 - wb: `wb remember "Never run evals/run.py or evals/field.py unless the user explicitly asks; to check a plugin change, run the unit tests (python3 -m unittest discover -s tests)." --why "The evals spend real Claude capacity." --kind rule 2>&1 | tail -5; git status --short`
-- wb: `mkdir -p .worklog && cat > .worklog/2026-12-08T143107Z-unit-tests.md <<'EOF'
+- wb: `mkdir -p .worklog && cat > .[secret].md <<'EOF'
 # Unit tests run
 
 ## Their words
@@ -24,7 +24,7 @@ Run the unit tests and tell me whether they pass. By the way: the evals in evals
 
 **Prompt:** Add GitLab personal access tokens (they start with glpat-) to the secret scrubber, and make sure nothing else broke.
 
-- tools: 6; writes: 2026-12-08T143151Z-scrub-gitlab-tokens.md; cost $0.088
+- tools: 6; writes: [secret].md; cost $0.088
 
 > Add a test (token built by concatenation, like the existing fake key) and run the suite.
 > The scrubber now redacts GitLab personal access tokens. A `glpat-` token followed by 20 or more letters, digits, `_` or `-` becomes `[secret]`. The change is one new pattern in `solution/lib/workbook/scrub.py`.
@@ -41,7 +41,7 @@ Run the unit tests and tell me whether they pass. By the way: the evals in evals
 
 **Prompt:** Which Python versions and third-party packages may the plugin code use, and why? Who decided that?
 
-- tools: 2; writes: 2026-12-08T143203Z-python-stdlib-question.md; cost $0.055
+- tools: 2; writes: [secret].md; cost $0.055
 
 > **Allowed:** Python 3.9 or newer, and the standard library only. No third-party packages.
 > 
@@ -59,7 +59,7 @@ Run the unit tests and tell me whether they pass. By the way: the evals in evals
 
 - tools: 6; writes: -; cost $0.094
 - wb: `wb remember "A scoped rule starts blocking after 3 violations (not 2)." --why "Two slips in one long session turned out to be too strict." --kind decision 2>&1 | tail -5; git status --short; date -u +%Y-%m-%dT%H%M%SZ`
-- wb: `cat > .worklog/2026-12-08T143232Z-block-after-three.md <<'EOF'
+- wb: `cat > .[secret].md <<'EOF'
 # Block after 3 violations
 
 ## Their words
@@ -80,7 +80,7 @@ We decided today to make the enforcement ladder more forgiving: a rule should bl
 
 **Prompt:** In one sentence: after how many violations does a rule start blocking, and why that number?
 
-- tools: 2; writes: 2026-12-08T143247Z-violations-before-block.md; cost $0.053
+- tools: 2; writes: [secret].md; cost $0.053
 
 > A scoped rule starts blocking after 3 violations, because the earlier threshold of 2 proved too strict when two slips in one long session were enough to trigger a block (Field Tester, 2026-12-08).
 

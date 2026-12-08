@@ -107,7 +107,7 @@ def render(wb):
 
 # ---------- lines people wrote ----------
 
-IMPORT = re.compile(r"(?<![\w`])@((?:\.{1,2}/|[\w-]+/)*[\w.-]+\.md)\b")
+IMPORT = re.compile(r"(?<![\w`])@((?:\.{1,2}/|[\w-]+/)*[\w.-]*\w)")
 
 
 def imports(path, root, depth=0, seen=None):

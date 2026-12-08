@@ -127,16 +127,20 @@ SAME = {"stdlib": "standard library", "deps": "dependencies", "dependency": "dep
 
 
 def _stem(w):
-    """blocks, blocking, blocked -> block: enough to see the same subject, no dictionary needed."""
+    """blocks, blocking, blocked, settings, setting -> block, sett: the same subject, no dictionary needed.
+    The plural goes first, so singular and plural always end up the same."""
+    if len(w) > 4 and w.endswith("s") and not w.endswith("ss"):
+        w = w[:-1]
     for end in ("ing", "ed"):
         if len(w) > len(end) + 3 and w.endswith(end):
             return w[:-len(end)]
-    return w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
+    return w
 
 
 def words(text):
-    text = " ".join(SAME.get(w, w) for w in text.lower().split())
-    return {_stem(w) for w in re.findall(r"[a-z0-9_]+", text) if w not in STOP and len(w) > 1}
+    tokens = re.findall(r"[a-z0-9_']+", text.lower())
+    tokens = " ".join(SAME.get(t, t) for t in tokens).replace("'", " ").split()
+    return {_stem(w) for w in tokens if w not in STOP and len(w) > 1}
 
 
 def similarity(a, b):
@@ -154,7 +158,8 @@ def covered(new, line):
 
 
 def make_id(text, taken):
-    slug = "-".join(sorted(words(text), key=lambda w: text.lower().find(w))[:4]) or "entry"
+    raw = [w for w in dict.fromkeys(re.findall(r"[a-z0-9_]+", text.lower())) if w not in STOP and len(w) > 1]
+    slug = "-".join(raw[:4]) or "entry"  # the words as written, not stemmed: ids are read by people
     slug = re.sub(r"[^a-z0-9-]", "", slug)[:40].strip("-") or "entry"
     eid = f"{slug}-{hashlib.sha1(text.encode()).hexdigest()[:4]}"
     while eid in taken:
@@ -216,9 +221,14 @@ class Workbook:
         with open(self.dir / "local" / "journal.jsonl", "a") as fh:
             fh.write(line + "\n")
 
+    JOURNAL_MAX = 512 * 1024  # bytes; older events are dropped (the journal is machine-local working memory)
+
     def read_journal(self):
         path = self.dir / "local" / "journal.jsonl"
         out = []
+        if path.exists() and path.stat().st_size > self.JOURNAL_MAX:
+            lines = path.read_text(errors="ignore").splitlines()
+            path.write_text("\n".join(lines[len(lines) // 2:]) + "\n")  # keep the newer half
         if path.exists():
             for line in path.read_text(errors="ignore").splitlines():
                 try:

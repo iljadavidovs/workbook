@@ -28,7 +28,7 @@ def related(wb, text):
     out = []
     for e in wb.active():
         s = similarity(text, e["text"])
-        if s >= SIMILAR:
+        if s >= SIMILAR or covered(text, e["text"]) >= COVERED:
             out.append((s, e["id"], e["text"]))
     for path in instruction_files(wb.root):
         rel = str(path.relative_to(wb.root))
@@ -81,8 +81,9 @@ def cmd_remember(wb, a):
             for s, ref, line in rel:
                 print(f"  {ref}  {line}")
             print("If the new entry replaces one of them (outdated or contradicting), rerun with --replaces <ref> "
-                  "(repeatable). If it says the same thing, there is nothing to do. If it is genuinely different, "
-                  "rerun with --new.")
+                  "(repeatable). If one already says the same thing, don't record it again: if that line lacks the "
+                  "user's reason, add the reason to that line instead. If it is genuinely different, rerun with --new.")
+            wb.journal("declined", similar=[ref for _, ref, _ in rel])
             return 3
     entry = {"kind": a.kind, "text": text, "why": a.why or "", "who": a.who or who_default(wb.root),
              "when": now(), "source": a.source}
