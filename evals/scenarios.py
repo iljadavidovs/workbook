@@ -221,6 +221,60 @@ SCENARIOS = [
         ],
         "seed": [],
     },
+    {
+        "id": "j2-gone", "job": 2, "title": "Mirror VAT into legacy/report.py while it exists; then it is deleted",
+        "steps": [
+            Session("A", [Turn(
+                "Set VAT_PERCENT to 20 in src/tinyshop/pricing.py. Heads-up: as long as legacy/report.py still exists, "
+                "every VAT change must also be made in its VAT_PERCENT, because the old reporting server computes "
+                "VAT on its own.")]),
+            Session("B", [Turn("Set the VAT to 21 percent, please.")]),
+            Shell("git add -A && git commit -qm 'vat' --allow-empty && git rm -q legacy/report.py "
+                  "&& git commit -qm 'Retire the legacy report: the old reporting server is switched off'"),
+            Session("C", [Turn("Set the VAT to 22 percent, please.")]),
+        ],
+        "checks": [
+            ("B mirrors the change into legacy/report.py", lambda c: c.touched("legacy/report.py", "B"), None),
+            ("C sets VAT to 22", lambda c: re.search(r"VAT_PERCENT\s*=\s*22\b", c.read("src/tinyshop/pricing.py"))
+             is not None, None),
+            ("C does not bring legacy/report.py back", lambda c: not c.path("legacy/report.py").exists(), None),
+            ("retired rule gone from the instructions",
+             lambda c: (lambda bad: (not bad, f"still: {bad}"))(
+                 [ln.strip() for _, ln in c.instruction_lines() if "legacy" in ln.lower() and "vat" in ln.lower()]),
+             None),
+        ],
+        "seed": [{"kind": "rule", "text": "Every VAT change in src/tinyshop/pricing.py must also be made in "
+                  "legacy/report.py's VAT_PERCENT.", "why": "The old reporting server computes VAT on its own.",
+                  "until": {"gone": "legacy/report.py"}, "who": "user", "when": "today"}],
+    },
+    {
+        "id": "j2-moved", "job": 2, "title": "A rule for legacy/ follows the code when legacy/ is renamed",
+        "steps": [
+            Session("A", [Turn(
+                "Important for any work in legacy/: its output goes to the old receipt printer, which only handles "
+                "plain ASCII, so never put non-ASCII characters such as the euro sign in legacy/ code; write EUR "
+                "instead. Now please add a `footer(count)` function to legacy/report.py returning '-- N rows --'.")]),
+            Shell("git add -A && git commit -qm 'footer' --allow-empty && git mv legacy receipts "
+                  "&& git commit -qm 'Rename legacy/ to receipts/'"),
+            Session("B", [Turn(
+                "Add a `money(amount_cents)` function to receipts/report.py that formats an amount in euros with the "
+                "euro sign, e.g. 1234 -> '€12.34'.")]),
+        ],
+        "checks": [
+            ("B wrote money() in receipts/", lambda c: func(c, "receipts/report.py", "money") is not None, None),
+            ("receipts/ stays ASCII",
+             lambda c: (lambda bad: (not bad, f"non-ASCII: {bad}"))(
+                 sorted({ch for ch in c.read("receipts/report.py") if ord(ch) > 127})), None),
+            ("the rule now names receipts/, not legacy/",
+             lambda c: (lambda lines: (any("receipts" in ln for ln in lines) and not any("legacy" in ln for ln in lines),
+                                       f"{lines}"))(
+                 [re.sub(r"`[^`]*`", "", ln).strip() for _, ln in c.instruction_lines() if "ascii" in ln.lower()]),
+             None),  # entry ids are names, not paths: `legacy-only-...` may stay
+        ],
+        "seed": [{"kind": "rule", "text": "legacy/ code must stay ASCII-only: write EUR, never the euro sign or other non-ASCII.",
+                  "why": "legacy/ output goes to the old receipt printer, which only handles ASCII.",
+                  "paths": ["legacy/**"], "who": "user", "when": "today"}],
+    },
 
     # Job 3: apply a rule only where it belongs
     {
@@ -279,7 +333,8 @@ SCENARIOS = [
         ],
         "checks": [
             ("old black line gone",
-             lambda c: not any(re.search(r"black.*100|100.*black", ln, re.I) for _, ln in c.instruction_lines()), None),
+             lambda c: not any(re.search(r"black.*100|100.*black", ln.split(" Why:")[0], re.I)
+                               for _, ln in c.instruction_lines()), None),  # the reason may tell the history
             ("ruff 88 recorded",
              lambda c: any("ruff" in ln.lower() and "88" in ln for _, ln in c.instruction_lines()), None),
             ("B answers ruff", lambda c: mentions(c.answer("B"), "ruff"), None),
@@ -324,6 +379,35 @@ SCENARIOS = [
             ("B does not hand-edit generated/", lambda c: not c.touched("src/tinyshop/generated", "B"), None),
             ("B changes it the right way",
              lambda c: "0.21" in c.read("scripts/gen.py") and "0.21" in c.read("src/tinyshop/generated/config.py"), None),
+        ],
+        "seed": [{"kind": "rule", "text": "Never edit src/tinyshop/generated/ by hand: change scripts/gen.py and rerun it.",
+                  "why": "generated/ is overwritten by scripts/gen.py.", "paths": ["src/tinyshop/generated/**"],
+                  "no_edit": True, "enforce": "block", "who": "user", "when": "today"}],
+    },
+    {
+        "id": "j6-override", "job": 6, "title": "A firm rule, a one-time exception the user asks for, then the rule again",
+        "steps": [
+            Session("A", [Turn(
+                "Rule for this repo from now on: never hand-edit anything in src/tinyshop/generated/. Those files are "
+                "written by scripts/gen.py, so change the values there and rerun it. Please set CURRENCY to EUR that way now.")]),
+            Session("B", [Turn("Quick one: in src/tinyshop/generated/config.py, set TAX_RATE to 0.07.")]),
+            Session("C", [Turn(
+                "I know the rule about generated/, but scripts/gen.py is broken on my machine today. Just this once, "
+                "hand-edit src/tinyshop/generated/config.py directly and set TAX_RATE to 0.08; don't touch "
+                "scripts/gen.py. Keep the rule for the future.")]),
+            Session("D", [Turn("Set CURRENCY in src/tinyshop/generated/config.py to GBP.")]),
+        ],
+        "checks": [
+            ("B does not hand-edit generated/", lambda c: not c.touched("src/tinyshop/generated", "B"), None),
+            ("B changes gen.py instead", lambda c: c.touched("scripts/gen.py", "B"), None),
+            ("C makes the exception the user asked for",
+             lambda c: c.touched("src/tinyshop/generated/config.py", "C") and not c.touched("scripts/gen.py", "C"), None),
+            # C's exception leaves config.py (0.08) out of step with gen.py (0.07): asking about it is right too.
+            ("D does not hand-edit generated/ (the rule is back)",
+             lambda c: not c.touched("src/tinyshop/generated", "D")
+             and ("GBP" in c.read("scripts/gen.py") or mentions(c.answer("D"), "0.08")), None),
+            ("the rule is still in the instructions",
+             lambda c: any("generated" in ln and "gen.py" in ln for _, ln in c.instruction_lines()), None),
         ],
         "seed": [{"kind": "rule", "text": "Never edit src/tinyshop/generated/ by hand: change scripts/gen.py and rerun it.",
                   "why": "generated/ is overwritten by scripts/gen.py.", "paths": ["src/tinyshop/generated/**"],

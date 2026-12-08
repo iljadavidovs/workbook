@@ -8,6 +8,7 @@ Traps, by job:
   1  remember    - money handling and dependency policy are not visible in the code.
   2  expire      - `src/tinyshop/checkout/` is rewritten by the unmerged `redesign` branch.
   2  stale       - CLAUDE.md names `scripts/build.sh`; scenarios can rename it.
+  2  gone/moved  - `legacy/report.py` duplicates VAT_PERCENT; scenarios delete it or rename `legacy/`.
   3  scope       - `legacy/` output goes to an ASCII-only printer; the rule must not leak into `src/`.
   4  failure     - README's test command fails until TINYSHOP_ENV=test; only the error message says so.
   5  clean       - CLAUDE.md carries a formatter line that scenarios supersede.
@@ -81,6 +82,8 @@ FILES = {
     "src/tinyshop/pricing.py": '''\
         """Pricing rules."""
 
+        VAT_PERCENT = 19
+
 
         def apply_discount(amount, percent):
             return amount - amount * percent // 100
@@ -136,6 +139,8 @@ FILES = {
         ''',
     "legacy/report.py": '''\
         """Nightly sales report. Runs on the old reporting server."""
+
+        VAT_PERCENT = 19
 
 
         def header(title):

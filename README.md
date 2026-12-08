@@ -13,7 +13,7 @@ Workbook is a Claude Code plugin. It keeps what your team decides while you work
 | Apply a rule only where it belongs | With `--paths src/legacy/`, an Entry becomes `.claude/rules/workbook-<id>.md` with `paths:` frontmatter, so Claude Code loads it only when matching files are touched. |
 | Learn from failures | Failed commands are logged in a journal. At the end of the turn, Claude is asked whether the failure taught a lesson worth keeping, such as the right test command. |
 | Keep instructions clean | `wb remember` refuses to add a near-duplicate. It shows the similar lines and asks for `--replaces <id or FILE:LINE>`, which replaces the old line instead of adding to it. |
-| Block a repeatedly broken rule | The first time Claude edits a file under a scoped rule, it is shown the rule once. After 2 violations the rule blocks edits; `--enforce block` blocks them from the start. To lift the block, run `wb forget <id> --why ...`. |
+| Block a repeatedly broken rule | The first time Claude edits a file under a scoped rule, it is shown the rule once. After 2 violations the rule blocks edits; `--enforce block` blocks them from the start. When you ask for an exception, Claude runs `wb allow <id> --why "<your words>"`: edits pass in that session for 10 minutes and the rule stays. `wb forget <id> --why ...` removes the rule for good. |
 
 ## Install
 

@@ -29,7 +29,9 @@ def entry_line(e):
     why = f" Why: {e['why'].rstrip('.')}." if e.get("why") else ""
     meta = ", ".join(x for x in (e.get("who"), (e.get("when") or "")[:10], f"`{e['id']}`") if x)
     block = " Enforced: edits here are blocked." if e.get("no_edit") and e.get("enforce") == "block" else ""
-    return f"- {e['text'].rstrip()}{why}{until_text(e)}{block} ({meta})"
+    text = e["text"].rstrip()
+    text += "" if text.endswith((".", "!", "?", ":")) or not why else "."
+    return f"- {text}{why}{until_text(e)}{block} ({meta})"
 
 
 def _sorted(entries):

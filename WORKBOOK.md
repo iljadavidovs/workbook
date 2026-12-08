@@ -8,12 +8,12 @@ A Claude Code plugin that gives Claude a project memory that **compounds**: each
 
 Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen project. → `docs/challenge/brief.md`
 
-## Current state — 2026-12-07, C2 done
+## Current state — 2026-12-08, C3 done
 
-- **C0, C1 done:** concept, toolchain, eval harness (`evals/`, fixture `tinyshop`, 12 scenarios, canary check). Vanilla baseline B1 40/52.
-- **C2 done:** plugin MVP in `solution/`: Entry store `.workbook/entries.json`, `wb` CLI (remember / list / forget / check), secret scrubber on every write, hooks (SessionStart lifecycle + index, decision cues, failure journal, Stop review, path-rule briefing and block ladder), projections (CLAUDE.md managed block, `.claude/rules/workbook-*.md`). 27 unit tests; `code-review` done (9 findings, all fixed).
-- **Official C2 (Sonnet): Vanilla 38/52 → Empty 52/52 (+9% cost) / Populated 52/52 (+5%).** Opus subset: 20–21/24 → 24/24. → `docs/eval/experiments.md`
-- Next: C3 (harder lifetime/staleness and enforcement scenarios; vanilla already loses there, but the scenarios are thin).
+- **C0–C2 done:** concept, eval harness (`evals/`, fixture `tinyshop`), plugin MVP (Entry store, `wb`, scrubber, hooks, CLAUDE.md block + path rules).
+- **C3 done:** lifecycle without model calls: rules follow renamed code (git renames, text and why rewritten, history kept), entries naming deleted files are reported, `--until-gone`; enforcement exception `wb allow` (bound to the asking session, 10 min, rule stays). 3 new scenarios (j2-gone, j2-moved, j6-override); 35 unit tests; `code-review` done (7 findings, all fixed).
+- **Official C3 (Sonnet, 15 scenarios): Vanilla 51/70 → Empty 70/70 (+8% cost) / Populated 70/70 (+5%).** Opus subset: 19/23 → 22/23. → `docs/eval/experiments.md`
+- Next: C4 (dogfood on this repo, iterate, retire unused entries).
 
 ## Hard constraints
 
@@ -41,6 +41,8 @@ Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen projec
 | D11 | Enforcement ladder: first scoped write → one briefing (deny with explanation); then notes; 2 violations → block; `--enforce block` blocks at once. | Briefing teaches without stalling; blocks are earned or explicit. | done |
 | D12 | Hooks speak only on cues, failures, scoped writes and lifecycle events; questions never raise cues. | Keep cost overhead <10%; avoid meta-answers. | done |
 | D13 | Iterate on Sonnet; Opus spot-check per checkpoint. | C2 Opus subset agrees with Sonnet (plugin 24/24). | done |
+| D14 | Rules follow their code: when git shows the scoped files were renamed, the entry is retargeted automatically (and reported); otherwise only reported. | Deterministic evidence; vanilla leaves the rule behind (j2-moved). | done |
+| D15 | Exceptions via `wb allow` (session-bound, 10 min, the user's words kept); `wb forget` only to drop a rule. | A block without an exit forces deleting the rule (j6-override). | done |
 
 ## Trajectory and checkpoints
 
@@ -63,18 +65,19 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 - j6 (enforce) is variable for vanilla: right in one run, wrong in another. Use repeats there.
 - Opus vanilla records in-passing decisions on its own, but still misses *when*, expiry and failure lessons.
 - Populated arm is cheaper than empty: compiled knowledge saves exploration.
-- Grader misses still happen (C2-R: "dated" not accepted). Read the transcript before blaming the plugin.
+- Grader misses still happen (C2-R, C3-1, C3-4). Read the transcript before blaming the plugin.
+- Exceptions need a session boundary: a time window alone leaked into the next session (C3-3).
 
 ## Open questions
 
 - Does the briefing deny annoy real users? Watch it while dogfooding (C4).
 
-## Next steps (C3)
+## Next steps (C4)
 
-1. Harder scenarios for job 2 (branch merged mid-session, date passed, code moved under a scoped rule) and job 6 (rule broken twice across sessions → block; override with `wb forget`).
-2. Retire / review: surface entries never matched by a write (orphaned) and offer `wb forget`.
-3. Measure all three arms on the new scenarios; Opus spot-check.
-4. Then C4: dogfood the plugin on this repo (it manages WORKBOOK.md's decisions).
+1. Dogfood: install the plugin on this repo; let it keep decisions D1–D15 and constraints (WORKBOOK.md stays the compact entry point).
+2. Retire unused: report entries never matched by any write or read in N sessions; offer `wb forget`.
+3. Try it on a real public project with `./try-plugin` (not this repo) and fix what real use shows.
+4. Then C5: security review, demo project + video script, README final, merge, publish (user decides when).
 
 ## Artifacts
 

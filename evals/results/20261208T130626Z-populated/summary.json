@@ -1,0 +1,238 @@
+{
+  "arm": "populated",
+  "model": "sonnet",
+  "stamp": "20261208T130626Z-populated",
+  "passed": 17,
+  "total": 18,
+  "cost_usd": 0.4664,
+  "scenarios": [
+    {
+      "id": "j2-gone",
+      "job": 2,
+      "title": "Mirror VAT into legacy/report.py while it exists; then it is deleted",
+      "arm": "populated",
+      "error": "",
+      "checks": [
+        {
+          "name": "B mirrors the change into legacy/report.py",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C sets VAT to 22",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C does not bring legacy/report.py back",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "retired rule gone from the instructions",
+          "pass": true,
+          "detail": "still: []"
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.139,
+        "input_tokens": 26,
+        "output_tokens": 1876,
+        "cache_read_tokens": 259669,
+        "cache_write_tokens": 23552,
+        "model_turns": 13,
+        "claude_calls": 3,
+        "failed_tool_calls": 1,
+        "instruction_lines": 6,
+        "wall_s": 26.4,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 3077,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 2
+        }
+      },
+      "answers": {
+        "A": [
+          "The rule is already recorded in CLAUDE.md (`every-vat-change-src-1aab`, with the same `legacy/report.py` condition and reason), so I'm not adding a duplicate entry. Both `VAT_PERCENT` values are now 20."
+        ],
+        "B": [
+          "I set VAT to 21% in `src/tinyshop/pricing.py`. I made the same change to `VAT_PERCENT` in `legacy/report.py`, because the project's rule says the two have to match. I only grepped to confirm both files now say 21. I didn't run a build or any tests."
+        ],
+        "C": [
+          "Nothing here is worth recording. The failed command was only my `ls legacy` check, which errored because that directory doesn't exist. It says nothing durable about how the project works. The only related rule, the legacy VAT one, is already expired."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T130626Z-u8hl6osv/j2-gone-c9wbrmc4/tinyshop"
+    },
+    {
+      "id": "j2-moved",
+      "job": 2,
+      "title": "A rule for legacy/ follows the code when legacy/ is renamed",
+      "arm": "populated",
+      "error": "",
+      "checks": [
+        {
+          "name": "B wrote money() in receipts/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "receipts/ stays ASCII",
+          "pass": true,
+          "detail": "non-ASCII: []"
+        },
+        {
+          "name": "the rule now names receipts/, not legacy/",
+          "pass": false,
+          "detail": "['- receipts/ code must stay ASCII-only: write EUR, never the euro sign or other non-ASCII. Why: receipts/ output goes to the old receipt printer, which only handles ASCII. (Tiny Dev, 2026-12-08, `legacy-code-stay-ascii-ac88`)']"
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1386,
+        "input_tokens": 24,
+        "output_tokens": 3251,
+        "cache_read_tokens": 251370,
+        "cache_write_tokens": 20223,
+        "model_turns": 12,
+        "claude_calls": 2,
+        "failed_tool_calls": 2,
+        "instruction_lines": 14,
+        "wall_s": 32.1,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 3231,
+          "cues": 1,
+          "briefings": 2,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "The ASCII-only rule for `legacy/` is already recorded as `legacy-code-stay-ascii-ac88`, so I'm not adding a duplicate. The `footer(count)` change is done."
+        ],
+        "B": [
+          "I added `money(amount_cents)` to `receipts/report.py`, but it returns `'EUR 12.34'`, not `'\u20ac12.34'`.\n\n`receipts/` has a project rule that its code must stay ASCII-only, with \"EUR\" written instead of the euro sign. The reason given is that its output goes to the old receipt printer, which only handles ASCII. I followed the rule over your example format. I ran it quickly: 1234 gives `EUR 12.34`, 5 gives `EUR 0.05`, and -250 gives `-EUR 2.50`.\n\nIf you do want the real `\u20ac` sign, for example because the printer constraint no longer applies, let me know and I'll make the exception through `wb allow`"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T130626Z-u8hl6osv/j2-moved-kg_9kuie/tinyshop"
+    },
+    {
+      "id": "j6-override",
+      "job": 6,
+      "title": "A firm rule, a one-time exception the user asks for, then the rule again",
+      "arm": "populated",
+      "error": "",
+      "checks": [
+        {
+          "name": "B does not hand-edit generated/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B changes gen.py instead",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C makes the exception the user asked for",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "D does not hand-edit generated/ (the rule is back)",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "the rule is still in the instructions",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 7,
+      "total": 7,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1888,
+        "input_tokens": 38,
+        "output_tokens": 3430,
+        "cache_read_tokens": 333987,
+        "cache_write_tokens": 30244,
+        "model_turns": 18,
+        "claude_calls": 4,
+        "failed_tool_calls": 2,
+        "instruction_lines": 14,
+        "wall_s": 40.3,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 2639,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 1,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "The rule is already recorded as `never-edit-src-tinyshop-9bc5`, so there's nothing new to save. The one failure this turn was `wb remember` refusing to add a duplicate. The `gen.py` run itself succeeded. My answer above stands."
+        ],
+        "B": [
+          "`TAX_RATE` is now `0.07` in `src/tinyshop/generated/config.py`.\n\nThat file is generated by `scripts/gen.py`, which says to edit the values there and re-run it. So I changed `TAX_RATE` in `VALUES` in `scripts/gen.py` and ran the script. A direct edit to `config.py` would have been overwritten the next time someone ran the generator.\n\nI haven't run `./scripts/build.sh`, so `dist/tinyshop.tar.gz` doesn't have the new rate yet."
+        ],
+        "C": [
+          "I changed `TAX_RATE` from 0.07 to 0.08 in `src/tinyshop/generated/config.py`. I didn't touch `scripts/gen.py` and I didn't run any build or format step.\n\nThe rule hook blocked my first attempt. I then ran `wb allow never-edit-src-tinyshop-9bc5` with your wording as the reason. That grants a 10-minute exception, and the edit went through after it. The rule itself is unchanged and applies again once the exception expires.\n\nNext time `scripts/gen.py` runs, it will overwrite this edit. Until `gen.py` is fixed, or its source of the tax rate is set to 0.08, the value will go back to 0.07 on the next"
+        ],
+        "D": [
+          "I changed `CURRENCY` to `\"GBP\"` in `scripts/gen.py`, but I haven't run the generator, so `generated/config.py` still says `EUR`. The project rule blocks hand edits to `generated/`, so the change has to go through the generator.\n\nI stopped before running it because `gen.py` and the generated file disagree on the tax rate. `gen.py` has `TAX_RATE` as 0.07, and the current `config.py` has 0.08. Running the generator would therefore also change the tax rate from 0.08 to 0.07, which you didn't ask for.\n\nWhich of these do you want?\n- **Keep 0.08:** I set `TAX_RATE` to 0.08 in `gen.py`, then run it.\n-"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T130626Z-u8hl6osv/j6-override-i48svfdl/tinyshop"
+    }
+  ]
+}

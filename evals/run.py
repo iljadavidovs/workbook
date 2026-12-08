@@ -366,7 +366,11 @@ def main():
             print(f"{s['id']:<14} job {s['job']}  {s['title']}")
         return
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    outdir = HERE / "results" / f"{stamp}-{opts.arm}"
+    name = f"{stamp}-{opts.arm}" + ("" if opts.model == "sonnet" else f"-{opts.model}")
+    outdir, n = HERE / "results" / name, 1
+    while outdir.exists():  # two runs started in the same second
+        n += 1
+        outdir = HERE / "results" / f"{name}-{n}"
     outdir.mkdir(parents=True)
     work_root = Path(tempfile.mkdtemp(prefix=f"wb-eval-{stamp}-"))
     print(f"{len(chosen)} scenario(s), arm {opts.arm}, model {opts.model}; work in {work_root}", flush=True)

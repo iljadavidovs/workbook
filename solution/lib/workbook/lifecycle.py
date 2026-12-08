@@ -61,6 +61,91 @@ def orphaned(wb):
     return [e for e in wb.active() if e.get("paths") and not any(path_matches(f, e["paths"]) for f in files)]
 
 
+def _literal_prefix(pattern):
+    """'legacy/**' -> 'legacy/', 'src/*.py' -> 'src/', 'a/b.py' -> 'a/b.py' (no wildcard: the whole path)."""
+    cut = min([pattern.find(c) for c in "*?[" if c in pattern] or [len(pattern)])
+    return pattern[:cut] if cut == len(pattern) else pattern[:pattern.rfind("/", 0, cut) + 1]
+
+
+def moved_pattern(pattern, moves):
+    """Where a path pattern went, if git renamed the files under it consistently. (new_pattern, commit) or None."""
+    prefix = _literal_prefix(pattern)
+    if not prefix:
+        return None
+    if prefix == pattern:  # a single file
+        hit = moves.get(pattern)
+        return (hit[0], hit[1]) if hit else None
+    targets = set()
+    commit = None
+    for old, (new, c) in moves.items():
+        if old.startswith(prefix) and path_matches(old, [pattern]):
+            rest = old[len(prefix):]
+            if not new.endswith(rest):
+                return None
+            targets.add(new[:len(new) - len(rest)])
+            commit = commit or c
+    if len(targets) != 1:
+        return None
+    return targets.pop() + pattern[len(prefix):], commit
+
+
+def follow_moves(wb, entries, moves=None):
+    """Retarget orphaned entries whose code git shows was moved to files that exist now.
+    Returns [(entry, old_paths, commit)]."""
+    if not entries:
+        return []
+    moves = renames(wb.root) if moves is None else moves
+    files = (git(wb.root, "ls-files") or "").splitlines()
+    followed = []
+    for e in entries:
+        mapped = [moved_pattern(p, moves) for p in e["paths"]]
+        if not all(mapped) or not any(path_matches(f, [m[0] for m in mapped]) for f in files):
+            continue
+        old, old_text, old_why = list(e["paths"]), e["text"], e.get("why", "")
+        e["paths"] = [m[0] for m in mapped]
+        commit = mapped[0][1]
+        for before, after in zip(old, e["paths"]):  # the text names the folder too: 'legacy/ code ...'
+            a, b = _literal_prefix(before), _literal_prefix(after)
+            if a and b and a != b:
+                for field in ("text", "why"):
+                    if e.get(field):
+                        after_old = r"(?=/)" if a.endswith("/") else r"(?![\w.-]*\w)"  # folder, or whole file name
+                        e[field] = re.sub(r"(?<![\w/.-])" + re.escape(a.rstrip("/")) + after_old, b.rstrip("/"), e[field])
+        e.setdefault("history", []).append({"when": now(), "moved": {"from": old, "to": e["paths"]},
+                                            "text_before": old_text, "why_before": old_why, "commit": commit})
+        followed.append((e, old, commit))
+    if followed:
+        wb.save()
+    return followed
+
+
+def last_commit_touching(root, rel):
+    return (git(root, "log", "-1", "--format=%h %s", "--", rel) or "").strip()
+
+
+ENTRY_PATH = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)+[\w.-]+\.\w{1,5}|(?:[\w.-]+/)+)(?![\w/])")
+
+
+def gone_references(wb, moves=None):
+    """Active entries whose text names a file or folder that git knows existed but is gone now.
+    [(entry, path, commit, renamed_to)]. Paths the project never had (a plan, an example) are not reported."""
+    out = []
+    for e in wb.active():
+        if (e.get("until") or {}).get("gone"):
+            continue  # its own end condition covers this
+        for ref in dict.fromkeys(ENTRY_PATH.findall(e["text"].replace("`", " "))):
+            rel = ref[2:] if ref.startswith("./") else ref
+            if (wb.root / rel).exists():
+                continue
+            commit = last_commit_touching(wb.root, rel.rstrip("/"))
+            if commit:
+                if moves is None:
+                    moves = renames(wb.root)
+                out.append((e, rel, commit, moves.get(rel.rstrip("/"), (None,))[0]))
+                break
+    return out
+
+
 REF = re.compile(r"`([^`]+)`")
 PATHLIKE = re.compile(r"^(?:\./)?[\w.-]+(?:/[\w.-]+)+/?$|^(?:\./)?[\w-]+\.(?:sh|py|js|ts|mjs|cjs|rb|go|rs|md|json|ya?ml|toml|ini|cfg|txt|lock|env)$")
 
@@ -107,10 +192,20 @@ def session_report(wb):
     notes = []
     for e, reason in expire(wb):
         notes.append(f"- Expired `{e['id']}` ({reason}): \"{e['text']}\" no longer applies.")
-    for e in orphaned(wb):
+    lost = orphaned(wb)
+    moved = follow_moves(wb, lost)
+    for e, old, commit in moved:
+        notes.append(f"- `{e['id']}` followed its code: {', '.join(old)} -> {', '.join(e['paths'])} "
+                     f"(git: {commit}). \"{e['text']}\" now applies there.")
+    for e in [e for e in lost if e not in [m[0] for m in moved]]:
         notes.append(f"- `{e['id']}` is scoped to {', '.join(e['paths'])}, which no longer matches any file. "
                      f"If the code moved, re-record it with the new paths (`wb remember ... --replaces {e['id']}`); "
                      f"if it is obsolete, `wb forget {e['id']} --why \"...\"`.")
+    for e, ref, commit, new in gone_references(wb):
+        where = f"was renamed to `{new}`" if new else f"no longer exists (last change: {commit})"
+        notes.append(f"- `{e['id']}` names `{ref}`, which {where}. Rule: "
+                     f"\"{e['text']}\". If it no longer applies, run `wb forget {e['id']} --why \"...\"`; "
+                     f"if what it names moved, re-record it with `--replaces {e['id']}`.")
     for s in stale_references(wb):
         hint = (f" git shows it was renamed to `{s['renamed_to']}` in {s['commit']}." if s["renamed_to"]
                 else " It may have been moved or deleted.")

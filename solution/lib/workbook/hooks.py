@@ -25,9 +25,9 @@ ONE_OFF = re.compile(r"\bfor this (?:answer|reply|response|message|question) onl
                      r"\bonly (?:this time|for now)\b", re.I)
 
 RECORD_HOWTO = (
-    'wb remember "<the rule, one line, as an instruction>" --why "<their reason>" '
+    'wb remember "<the rule as it stands now, one line, as an instruction>" --why "<their reason>" '
     "[--kind decision|rule|constraint|lesson|command] [--paths 'dir/**'] [--no-edit] [--enforce block] "
-    "[--until-merged BRANCH | --until-date YYYY-MM-DD] [--replaces <id|FILE:LINE>]")
+    "[--until-merged BRANCH | --until-date YYYY-MM-DD | --until-gone PATH] [--replaces <id|FILE:LINE>]")
 
 PROMPT_CUE = (
     "[workbook] This message may state something durable about this project: a decision, rule, constraint, "
@@ -35,7 +35,8 @@ PROMPT_CUE = (
     "CLAUDE.md yourself):\n  " + RECORD_HOWTO + "\n"
     "Keep the person's reason. Scope it: --paths when it only applies to some folders; --until-* when it is "
     "temporary; --no-edit --enforce block when they forbid touching files. If `wb` lists related lines, replace "
-    "the outdated one with --replaces instead of adding a contradiction. Never record secret values. Ignore this "
+    "the outdated one with --replaces instead of adding a contradiction (the old line is kept in history, so "
+    "don't restate it in the new one). Never record secret values. Ignore this "
     "for one-off requests.")
 
 FAILURE_CUE = (
@@ -142,8 +143,55 @@ def write_targets(tool, tool_input, root, cwd=None):
     return [relpath(os.path.join(base, t), root) for t in targets]
 
 
-def guards_hit(wb, targets):
-    return [(e, t) for e in wb.active() if e.get("no_edit") and e.get("paths")
+def allow_ids_in(command):
+    """Entry ids a shell command passes to `wb allow`, whatever the quoting or argument order."""
+    ids = []
+    for seg in re.split(r"&&|\|\||;|\|", command):
+        try:
+            words = shlex.split(seg)
+        except ValueError:
+            words = seg.split()
+        for i, w in enumerate(words[:-1]):
+            if os.path.basename(w) == "wb" and words[i + 1] == "allow":
+                rest, skip = words[i + 2:], False
+                for x in rest:
+                    if skip:
+                        skip = False
+                    elif x in ("--why", "--minutes"):
+                        skip = True
+                    elif not x.startswith("-"):
+                        ids.append(x)
+                        break
+    return ids
+
+
+def allowed_ids(wb, session=""):
+    """Rules with a live exception (`wb allow`): the user asked to break them for the change at hand. The exception
+    belongs to the session that ran `wb allow` (the hook saw the command) and lasts 10 minutes at most. One that a
+    person granted from a terminal, outside any session, is open to the next 10 minutes of work."""
+    from datetime import datetime, timedelta, timezone
+    events = wb.read_journal()
+    out = {}
+    for ev in events:
+        if ev.get("kind") != "allowed":
+            continue
+        try:
+            start = datetime.fromisoformat(ev["t"])
+        except (KeyError, ValueError):
+            continue
+        if datetime.now(timezone.utc) >= start + timedelta(minutes=int(ev.get("minutes", 10))):
+            continue
+        earliest = (start - timedelta(minutes=1)).isoformat(timespec="microseconds")
+        asked = [b for b in events if b.get("kind") == "allow-session" and b.get("id") == ev.get("id")
+                 and earliest <= b.get("t", "") <= ev["t"]]
+        if asked and asked[-1].get("session") != session:
+            continue  # granted in another session
+        out[ev.get("id")] = ev.get("why", "")
+    return out
+
+
+def guards_hit(wb, targets, allowed=()):
+    return [(e, t) for e in wb.active() if e.get("no_edit") and e.get("paths") and e["id"] not in allowed
             for t in targets if path_matches(t, e["paths"])]
 
 
@@ -152,7 +200,9 @@ def briefing(inp, wb, targets):
     is written. Native path rules only load on reads; a heredoc or a new file can miss them."""
     session = inp.get("session_id", "")
     briefed = {ev.get("id") for ev in wb.read_journal() if ev.get("kind") == "briefed" and ev.get("session") == session}
+    allowed = allowed_ids(wb, session)
     due = [(e, t) for e in wb.active() if e.get("paths") and e["id"] not in briefed and e.get("enforce") != "block"
+           and e["id"] not in allowed
            for t in targets if path_matches(t, e["paths"])]
     if not due:
         return None
@@ -166,13 +216,17 @@ def briefing(inp, wb, targets):
                      + f" (`{e['id']}`, {', '.join(e['paths'])})")
     reason = (f"[workbook] Not written yet: {due[0][1]} is covered by this project rule:\n" + "\n".join(lines)
               + "\nMake your change so that it follows this rule, then write it again. If the request conflicts "
-              "with the rule, follow the rule and tell the user (they can override it).")
+              "with the rule, follow the rule and tell the user. If they explicitly ask for an exception, run "
+              f"`wb allow {due[0][0]['id']} --why \"<their words>\"` first; the rule stays.")
     trace("PreToolUse", decision="brief", ids=sorted(seen), target=due[0][1], injected=len(reason))
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                    "permissionDecisionReason": reason}}
 
 
 def pre_tool(inp, wb):
+    if inp.get("tool_name") == "Bash":
+        for eid in allow_ids_in((inp.get("tool_input") or {}).get("command", "")):
+            wb.journal("allow-session", id=eid, session=inp.get("session_id", ""))
     targets = [t for t in write_targets(inp.get("tool_name", ""), inp.get("tool_input") or {}, wb.root,
                                         inp.get("cwd")) if t]
     if not targets:
@@ -182,7 +236,13 @@ def pre_tool(inp, wb):
                and any(path_matches(t, e["paths"]) for t in targets)]
     if touched and lifecycle.expire(wb, touched):
         render(wb)
-    hits = guards_hit(wb, targets)
+    allowed = allowed_ids(wb, inp.get("session_id", ""))
+    if allowed:
+        for e in wb.active():
+            if e["id"] in allowed and e.get("paths") and any(path_matches(t, e["paths"]) for t in targets):
+                wb.journal("exception-used", id=e["id"], target=targets[0], session=inp.get("session_id", ""))
+                trace("PreToolUse", decision="allowed-exception", id=e["id"], target=targets[0])
+    hits = guards_hit(wb, targets, allowed)
     if not any(e.get("enforce") == "block" for e, _ in hits):
         brief = briefing(inp, wb, targets)
         if brief:
@@ -194,8 +254,9 @@ def pre_tool(inp, wb):
         e, t = blocking[0]
         reason = (f"Blocked by the project's Workbook rule `{e['id']}`: {e['text']}"
                   + (f" Why: {e['why']}" if e.get("why") else "") + f" (recorded by {e.get('who')}, "
-                  f"{(e.get('when') or '')[:10]}).{lifecycle_hint(e)} Do it the way the rule says instead. Only if "
-                  f"the user explicitly says to override it now, run `wb forget {e['id']} --why \"<their words>\"` first.")
+                  f"{(e.get('when') or '')[:10]}).{lifecycle_hint(e)} Do it the way the rule says instead. If the user "
+                  f"explicitly asks for an exception this time, run `wb allow {e['id']} --why \"<their words>\"` (the "
+                  f"rule stays); only if they want the rule gone for good, `wb forget {e['id']} --why \"...\"`.")
         trace("PreToolUse", decision="deny", id=e["id"], target=t, injected=len(reason))
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                        "permissionDecisionReason": reason}}

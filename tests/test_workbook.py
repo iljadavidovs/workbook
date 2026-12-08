@@ -178,6 +178,66 @@ class LifecycleTest(Project):
         self.assertIn("scripts/package.sh", report)
 
 
+    def test_scoped_rule_follows_renamed_folder(self):
+        self.wb("remember", "legacy/ code must stay ASCII-only.", "--paths", "legacy", "--why", "legacy/ output is printed")
+        sh(self.root, "git", "mv", "legacy", "receipts")
+        sh(self.root, "git", "commit", "-qm", "rename legacy to receipts")
+        report = lifecycle.session_report(Workbook(self.root))
+        self.assertIn("followed its code", report)
+        e = Workbook(self.root).active()[0]
+        self.assertEqual(e["paths"], ["receipts/**"])
+        self.assertEqual(e["text"], "receipts/ code must stay ASCII-only.")
+        self.assertEqual(e["why"], "receipts/ output is printed")
+        self.assertEqual(e["history"][0]["moved"]["from"], ["legacy/**"])
+        render.render(Workbook(self.root))
+        rule = (self.root / f".claude/rules/workbook-{e['id']}.md").read_text()
+        self.assertIn('"receipts/**"', rule)
+        self.assertNotIn("names `legacy", report)
+
+    def test_single_file_rule_follows_rename(self):
+        self.wb("remember", "legacy/a.py must stay ASCII-only.", "--paths", "legacy/a.py")
+        sh(self.root, "git", "mv", "legacy/a.py", "legacy/b.py")
+        sh(self.root, "git", "commit", "-qm", "rename a to b")
+        report = lifecycle.session_report(Workbook(self.root))
+        e = Workbook(self.root).active()[0]
+        self.assertEqual((e["paths"], e["text"]), (["legacy/b.py"], "legacy/b.py must stay ASCII-only."))
+        self.assertNotIn("names `legacy/a.py`", report)
+
+    def test_no_retarget_to_a_dead_path(self):
+        self.wb("remember", "legacy/ code must stay ASCII-only.", "--paths", "legacy")
+        sh(self.root, "git", "mv", "legacy", "old")
+        sh(self.root, "git", "commit", "-qm", "rename")
+        sh(self.root, "git", "rm", "-rq", "old")
+        sh(self.root, "git", "commit", "-qm", "drop")
+        lifecycle.session_report(Workbook(self.root))
+        self.assertEqual(Workbook(self.root).active()[0]["paths"], ["legacy/**"])
+
+    def test_scoped_rule_without_move_is_reported_not_changed(self):
+        self.wb("remember", "legacy/ code must stay ASCII-only.", "--paths", "legacy")
+        sh(self.root, "git", "rm", "-rq", "legacy")
+        sh(self.root, "git", "commit", "-qm", "drop legacy")
+        report = lifecycle.session_report(Workbook(self.root))
+        self.assertIn("no longer matches any file", report)
+        self.assertEqual(Workbook(self.root).active()[0]["paths"], ["legacy/**"])
+
+    def test_entry_naming_a_deleted_file_is_reported(self):
+        self.wb("remember", "Mirror every VAT change into legacy/a.py too.", "--why", "old server")
+        self.wb("remember", "Put new reports in reports/monthly/.", "--why", "plan", "--new")
+        sh(self.root, "git", "rm", "-q", "legacy/a.py")
+        sh(self.root, "git", "commit", "-qm", "retire legacy")
+        report = lifecycle.session_report(Workbook(self.root))
+        self.assertIn("names `legacy/a.py`", report)
+        self.assertNotIn("reports/monthly", report)  # never existed: a plan, not a stale reference
+
+    def test_until_gone_expires(self):
+        self.wb("remember", "Mirror VAT changes into the old report.", "--why", "x", "--until-gone", "legacy/a.py")
+        sh(self.root, "git", "rm", "-q", "legacy/a.py")
+        report = lifecycle.session_report(Workbook(self.root))
+        self.assertIn("Expired", report)
+        render.render(Workbook(self.root))
+        self.assertNotIn("Mirror VAT", (self.root / "CLAUDE.md").read_text())
+
+
 class HookTest(Project):
     def run_hook(self, handler, payload):
         os.environ["CLAUDE_PROJECT_DIR"] = str(self.root)
@@ -205,6 +265,32 @@ class HookTest(Project):
         out = self.run_hook("pre_tool", {"tool_name": "Bash", "tool_input": {"command": "sed -i s/1/2/ legacy/a.py"}})
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
         self.assertIsNone(self.run_hook("pre_tool", {"tool_name": "Bash", "tool_input": {"command": "cat legacy/a.py 2>&1"}}))
+
+    def test_allow_is_a_one_time_exception_and_the_rule_stays(self):
+        self.wb("remember", "Never hand-edit legacy/.", "--paths", "legacy", "--no-edit", "--enforce", "block")
+        eid = Workbook(self.root).active()[0]["id"]
+        code, _ = self.wb("allow", eid)
+        self.assertNotEqual(code, 0)  # an exception needs the user's words
+        self.run_hook("pre_tool", {"tool_name": "Bash", "session_id": "C",
+                                   "tool_input": {"command": f'wb allow --why "just this once" "{eid}" 2>&1'}})
+        code, _ = self.wb("allow", eid, "--why", "gen.py is broken today, just this once")
+        self.assertEqual(code, 0)
+        edit = {"tool_name": "Edit", "session_id": "C", "tool_input": {"file_path": str(self.root / "legacy/a.py")}}
+        self.assertIsNone(self.run_hook("pre_tool", edit))
+        other = dict(edit, session_id="D")  # the next session does not inherit the exception
+        self.assertEqual(self.run_hook("pre_tool", other)["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertEqual(Workbook(self.root).active()[0].get("violations", 0), 0)
+        self.assertIn("Never hand-edit legacy/", (self.root / f".claude/rules/workbook-{eid}.md").read_text())
+        journal = (self.root / ".workbook/local/journal.jsonl").read_text()
+        journal = journal.replace('"minutes": 10', '"minutes": 0')
+        (self.root / ".workbook/local/journal.jsonl").write_text(journal)
+        out = self.run_hook("pre_tool", edit)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")  # exception over: blocked again
+
+    def test_allow_refuses_rules_without_paths(self):
+        self.wb("remember", "All money amounts are integer cents.", "--why", "provider")
+        code, _ = self.wb("allow", Workbook(self.root).active()[0]["id"], "--why", "once")
+        self.assertNotEqual(code, 0)
 
     def test_guard_follows_cd(self):
         self.wb("remember", "Never hand-edit legacy/.", "--paths", "legacy", "--no-edit", "--enforce", "block")

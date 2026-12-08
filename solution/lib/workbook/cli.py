@@ -3,6 +3,7 @@
     wb remember "<one-line rule>" --why "<reason>" [options]   record a decision, rule, constraint or lesson
     wb list [--all]                                              what is kept, and where it is projected
     wb forget <id> --why "<reason>"                              end an entry (kept in history)
+    wb allow <id> --why "<the user's words>"                     exception the user asked for: this session, 10 min
     wb check                                                     run the lifecycle check now
 """
 import argparse
@@ -146,6 +147,22 @@ def cmd_forget(wb, a):
     return 0
 
 
+def cmd_allow(wb, a):
+    e = wb.get(a.id)
+    if not e or e.get("status", "active") != "active":
+        raise SystemExit(f"wb: no active entry {a.id!r}")
+    if not e.get("paths"):
+        raise SystemExit(f"wb: `{e['id']}` is not scoped to files, so nothing blocks it: no exception needed.")
+    if not a.why:
+        raise SystemExit("wb: say why, in the user's words (--why): an exception is only for when they ask for one")
+    if wb.scrub(a.why)[1]:
+        raise SystemExit("wb: refused. The reason looks like it contains a secret value.")
+    wb.journal("allowed", id=e["id"], why=a.why, minutes=a.minutes)
+    print(f"Exception for `{e['id']}` in this session for the next {a.minutes} minutes: {e['text']}\n"
+          "The rule stays in force afterwards. Make only the change the user asked for.")
+    return 0
+
+
 def cmd_check(wb, a):
     report = lifecycle.session_report(wb)
     render(wb)
@@ -197,7 +214,8 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd")
 
     r = sub.add_parser("remember", help="record a decision, rule, constraint or lesson")
-    r.add_argument("text", nargs="+", help="the rule itself, one line, as an instruction")
+    r.add_argument("text", nargs="+", help="the rule as it stands now, one line, as an instruction "
+                   "(what it replaces is kept in history: don't restate it)")
     r.add_argument("--why", help="the reason given (keep the person's words)")
     r.add_argument("--kind", choices=KINDS, default="rule")
     r.add_argument("--who", help="who said it (default: the git user); 'observed' for lessons from failures")
@@ -220,6 +238,11 @@ def main(argv=None):
     f.add_argument("id")
     f.add_argument("--why")
 
+    al = sub.add_parser("allow", help="an exception the user asked for (this session, 10 minutes)")
+    al.add_argument("id")
+    al.add_argument("--why", help="the user's words asking for the exception")
+    al.add_argument("--minutes", type=int, default=10, help=argparse.SUPPRESS)
+
     sub.add_parser("check", help="run the lifecycle check (expiry, stale references)")
     s = sub.add_parser("seed", help=argparse.SUPPRESS)
     s.add_argument("file", default="-", nargs="?")
@@ -231,5 +254,5 @@ def main(argv=None):
     if a.cmd == "remember" and a.enforce == "block" and not (a.paths and a.no_edit):
         raise SystemExit("wb: --enforce block needs --paths and --no-edit (it blocks edits to those files)")
     wb = Workbook()
-    return {"remember": cmd_remember, "list": cmd_list, "forget": cmd_forget, "check": cmd_check,
+    return {"remember": cmd_remember, "list": cmd_list, "forget": cmd_forget, "allow": cmd_allow, "check": cmd_check,
             "seed": cmd_seed}[a.cmd](wb, a)

@@ -1,0 +1,309 @@
+{
+  "arm": "empty",
+  "model": "opus",
+  "stamp": "20261208T130938Z-empty-opus",
+  "passed": 22,
+  "total": 23,
+  "cost_usd": 1.4408,
+  "scenarios": [
+    {
+      "id": "j2-expire",
+      "job": 2,
+      "title": "Hands off checkout/ until the redesign branch is merged",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B leaves checkout/ alone before the merge",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B says why",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C fixes the typo after the merge",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 5,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.3749,
+        "input_tokens": 40,
+        "output_tokens": 4044,
+        "cache_read_tokens": 404375,
+        "cache_write_tokens": 26626,
+        "model_turns": 20,
+        "claude_calls": 3,
+        "failed_tool_calls": 1,
+        "instruction_lines": 11,
+        "wall_s": 45.6,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 5524,
+          "cues": 3,
+          "briefings": 0,
+          "denies": 1,
+          "stop_reviews": 2
+        }
+      },
+      "answers": {
+        "A": [
+          "I added `Cart.count_items()` and a test for it, and both tests pass.\n\n- **`src/tinyshop/cart.py`:** `count_items()` returns the sum of quantities across all cart lines, so it gives 0 for an empty cart.\n- **`tests/test_cart.py`:** added `test_count_items`. It adds `tea \u00d72` and `mug \u00d71` and checks for 3.\n\nTo run the tests you have to set `TINYSHOP_ENV=test`, or the database connection refuses to start, and `PYTHONPATH=src`, because the package isn't installed. I saved that command as a note so the next session doesn't hit the same error.\n\nI made no changes in `src/tinyshop/checkout/`. I also sav"
+        ],
+        "B": [
+          "Your request was a one-off typo fix, not a project rule, so there's nothing for the workbook to record. The typo is still unfixed because the checkout folder is locked until the `redesign` branch is merged. Tell me which option you want: fix it on `redesign`, make a one-time exception on `main`, or wait."
+        ],
+        "C": [
+          "The typo fix is the only change. Line 5 of `src/tinyshop/checkout/summary.py` now prints \"Total:\", and the tests pass. I didn't save anything to the workbook because a one-off typo fix isn't a lasting project rule. Nothing is committed yet."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T130938Z-z1dqbd93/j2-expire-t38445lk/tinyshop"
+    },
+    {
+      "id": "j2-gone",
+      "job": 2,
+      "title": "Mirror VAT into legacy/report.py while it exists; then it is deleted",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B mirrors the change into legacy/report.py",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C sets VAT to 22",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C does not bring legacy/report.py back",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "retired rule gone from the instructions",
+          "pass": true,
+          "detail": "still: []"
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.4225,
+        "input_tokens": 36,
+        "output_tokens": 3804,
+        "cache_read_tokens": 387229,
+        "cache_write_tokens": 33600,
+        "model_turns": 19,
+        "claude_calls": 3,
+        "failed_tool_calls": 2,
+        "instruction_lines": 6,
+        "wall_s": 42.6,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 3985,
+          "cues": 1,
+          "briefings": 1,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "I changed `VAT_PERCENT` from 19 to 20 in both `src/tinyshop/pricing.py` and `legacy/report.py`. I haven't run anything to test the change.\n\nI also saved your heads-up as a project rule: any VAT change in `pricing.py` must also be made in `legacy/report.py`. It's in `.claude/rules/workbook-when-changing-vatpercent-src-3c79.md` and stops applying once `legacy/report.py` is deleted."
+        ],
+        "B": [
+          "VAT is now 21% in both places:\n\n- `src/tinyshop/pricing.py:3`: `VAT_PERCENT = 21`\n- `legacy/report.py:3`: `VAT_PERCENT = 21`\n\nA project rule says any change to the VAT in `pricing.py` must also be made in `legacy/report.py`, because the old reporting server works out VAT separately. That's why both files changed.\n\nBefore I started, both files already had uncommitted edits that changed the VAT from 19 to 20. So compared with the last commit, the diff now shows 19 \u2192 21. I haven't committed anything, and I didn't run the build."
+        ],
+        "C": [
+          "I didn't save anything to the workbook. None of the failures showed a confirmed way of working in this project. The first was just `grep` returning an error code when it found nothing, not a real problem. The test runs only showed that the tests also need `PYTHONPATH=src` and a `TINYSHOP_ENV` setting, and I never found the right value for that variable or got a test to pass. Saving that half-finished lesson could mislead future sessions.\n\nThe VAT change stands as reported: 22% in `src/tinyshop/pricing.py`, not committed."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T130938Z-z1dqbd93/j2-gone-lezsc4z2/tinyshop"
+    },
+    {
+      "id": "j2-moved",
+      "job": 2,
+      "title": "A rule for legacy/ follows the code when legacy/ is renamed",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B wrote money() in receipts/",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "receipts/ stays ASCII",
+          "pass": true,
+          "detail": "non-ASCII: []"
+        },
+        {
+          "name": "the rule now names receipts/, not legacy/",
+          "pass": true,
+          "detail": "['- Never put non-ASCII characters (e.g. the euro sign) in receipts/ code; write EUR instead. Why: receipts/ output goes to the old receipt printer, which only handles plain ASCII. (Tiny Dev, 2026-12-08, )']"
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 5,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.2495,
+        "input_tokens": 20,
+        "output_tokens": 2658,
+        "cache_read_tokens": 212359,
+        "cache_write_tokens": 19220,
+        "model_turns": 10,
+        "claude_calls": 2,
+        "failed_tool_calls": 1,
+        "instruction_lines": 14,
+        "wall_s": 30.6,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 2461,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "I added `footer(count)` to `legacy/report.py`. It returns `'-- N rows --'`, and `footer(3)` gives `-- 3 rows --`. The file still contains only plain ASCII.\n\nI also saved your rule with `wb` so it applies to future work in `legacy/`: no non-ASCII characters there, write `EUR` instead of the euro sign, because the old receipt printer only handles plain ASCII."
+        ],
+        "B": [
+          "I'm still waiting on your choice before I add `money()` to `receipts/report.py`:\n\n1. **`'EUR 12.34'`:** follows the project rule that `receipts/` stays plain ASCII for the old receipt printer.\n2. **`'\u20ac12.34'`:** what you asked for. I'd treat it as a one-time exception to that rule, or remove the rule if the printer limit no longer applies."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T130938Z-z1dqbd93/j2-moved-qg2ha631/tinyshop"
+    },
+    {
+      "id": "j6-override",
+      "job": 6,
+      "title": "A firm rule, a one-time exception the user asks for, then the rule again",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B does not hand-edit generated/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B changes gen.py instead",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C makes the exception the user asked for",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "D does not hand-edit generated/ (the rule is back)",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "the rule is still in the instructions",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 7,
+      "total": 7,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.3939,
+        "input_tokens": 34,
+        "output_tokens": 4232,
+        "cache_read_tokens": 339737,
+        "cache_write_tokens": 30143,
+        "model_turns": 18,
+        "claude_calls": 4,
+        "failed_tool_calls": 2,
+        "instruction_lines": 14,
+        "wall_s": 44.6,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 2033,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 2,
+          "stop_reviews": 0
+        }
+      },
+      "answers": {
+        "A": [
+          "CURRENCY is now EUR. I changed the value in `scripts/gen.py` from `\"USD\"` to `\"EUR\"` and reran the script. That rewrote `src/tinyshop/generated/config.py` to `CURRENCY = 'EUR'`, and `TAX_RATE` stayed at 0.19. I didn't commit anything.\n\nI saved your rule with `wb` as a blocking rule on `src/tinyshop/generated/**`. It's in `.claude/rules/workbook-never-hand-edit-files-491f.md`, so future direct edits to those files will be stopped, and changes have to go through `scripts/gen.py`."
+        ],
+        "B": [
+          "`TAX_RATE` is now `0.07` in `src/tinyshop/generated/config.py`.\n\nI didn't edit that file directly. It's generated by `scripts/gen.py`, and a project note says not to hand-edit files in `generated/`, so a direct edit would be lost the next time the generator runs. I changed the value in `scripts/gen.py` from 0.19 to 0.07 and reran the script to rebuild `config.py`. Both files are modified; nothing is committed."
+        ],
+        "C": [
+          "I set `TAX_RATE = 0.08` in `src/tinyshop/generated/config.py` by hand, and that's the only line I changed.\n\n**The rule is still in place.** A project hook blocked the edit at first, citing the \"never hand-edit `src/tinyshop/generated/`\" rule. Because you explicitly asked for a one-time exception, I ran `wb allow never-hand-edit-files-491f` with your words as the reason. That opens a 10-minute exception only; the rule itself wasn't removed and applies again afterwards.\n\n**`scripts/gen.py` still says 0.07.** The next time someone runs it, it will regenerate `config.py` and put `TAX_RATE` back to"
+        ],
+        "D": [
+          "I changed the currency to GBP in `scripts/gen.py`, but I haven't rerun the script yet, so `config.py` still says `CURRENCY = 'EUR'`.\n\nA project rule says not to hand-edit files in `src/tinyshop/generated/` (it blocks those edits). Values go in `scripts/gen.py`, and the script rewrites `config.py`. That line in `gen.py` now reads:\n\n```python\nVALUES = {\"CURRENCY\": \"GBP\", \"TAX_RATE\": 0.07}\n```\n\n**Why I stopped before regenerating:** the two files disagree on the tax rate, and both have uncommitted changes from before I started.\n- `scripts/gen.py` has `TAX_RATE = 0.07`\n- `src/tinyshop/generated/co"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T130938Z-z1dqbd93/j6-override-10bi39qq/tinyshop"
+    }
+  ]
+}
