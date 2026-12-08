@@ -247,6 +247,13 @@ class Damaged(Exception):
     """The store file exists but cannot be read: nothing may be written until it is repaired."""
 
 
+SAFE_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")  # ids name files under .claude/rules/: never a path
+
+
+def safe_id(eid):
+    return isinstance(eid, str) and bool(SAFE_ID.fullmatch(eid))
+
+
 def _valid_entries(data):
     return isinstance(data, list) and all(isinstance(e, dict) and isinstance(e.get("id"), str)
                                           and isinstance(e.get("text"), str) for e in data)

@@ -12,7 +12,7 @@ import os
 import re
 from pathlib import Path
 
-from .core import is_glob
+from .core import is_glob, safe_id
 
 BEGIN, END = "<!-- workbook:begin -->", "<!-- workbook:end -->"
 KIND_ORDER = {"constraint": 0, "rule": 1, "decision": 2, "command": 3, "lesson": 4}
@@ -198,7 +198,8 @@ def render(wb):
             changed.append("CLAUDE.md")
 
     rules_dir = wb.root / ".claude" / "rules"
-    wanted = {f"workbook-{e['id']}.md": rule_file_text(e) for e in active if e.get("paths")}
+    # An id comes from a committed file, perhaps someone else's: only a plain name may become a file name.
+    wanted = {f"workbook-{e['id']}.md": rule_file_text(e) for e in active if e.get("paths") and safe_id(e["id"])}
     if any((p.exists() or p.is_symlink()) and not inside(wb.root, p) for p in (wb.root / ".claude", rules_dir)):
         wb.journal("render-skipped", path=".claude/rules", reason="a link leads outside the project")
         return changed
@@ -210,6 +211,8 @@ def render(wb):
                 changed.append(str(old.relative_to(wb.root)))
     for name, text in wanted.items():
         path = rules_dir / name
+        if path.parent != rules_dir:
+            continue
         if path.exists() and path.read_text() == text:
             continue
         if path.exists() and not owned(path, known):

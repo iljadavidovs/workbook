@@ -158,6 +158,21 @@ def env_values(root):
 
 def scrub(text, root=None):
     """Return (clean_text, number_of_redactions)."""
+    found = []
+    text, n = _scrub(text, root, found)
+    return _forget(text, found), n
+
+
+def _forget(text, found):
+    """A value once recognised as a secret is removed everywhere else too: `--token abc...` in a command makes
+    the bare `abc...` in its error output a secret as well."""
+    for value in sorted({v for v in found if len(v) >= 6}, key=len, reverse=True):
+        if isinstance(text, str):
+            text = text.replace(value, MARK)
+    return text
+
+
+def _scrub(text, root, found):
     if not text or not isinstance(text, str):
         return text, 0
     count = 0
@@ -165,7 +180,11 @@ def scrub(text, root=None):
         if value in text:
             count += text.count(value)
             text = text.replace(value, MARK)
-    text, n = SHAPE_RE.subn(MARK, text)
+
+    def _shape(m):
+        found.append(m.group(0))
+        return MARK
+    text, n = SHAPE_RE.subn(_shape, text)
     count += n
     hits = []
 
@@ -173,6 +192,7 @@ def scrub(text, root=None):
         if (NOT_SECRET_KEY.search(m.group(1)) or _benign_value(m.group(3), m.group(2)) or MARK in m.group(3)):
             return m.group(0)
         hits.append(1)
+        found.append(m.group(3))
         return m.group(1) + m.group(2) + MARK
 
     def _flag(m):
@@ -180,15 +200,19 @@ def scrub(text, root=None):
                 re.fullmatch(r"[a-z][a-z-]*", m.group(4)):
             return m.group(0)
         hits.append(1)
+        found.append(m.group(4))
         return m.group(1) + m.group(2) + m.group(3) + MARK
 
     def _user(m):
         hits.append(1)
+        found.append(m.group(4))
+        found.append(m.group(4).split(":", 1)[1])
         return m.group(1) + m.group(2) + m.group(3) + MARK
 
     def _token(m):
         if _opaque(m.group(0)):
             hits.append(1)
+            found.append(m.group(0))
             return MARK
         return m.group(0)
     text = ASSIGNMENT.sub(_assign, text)
@@ -203,25 +227,44 @@ def has_secret(text, root=None):
 
 
 def scrub_tree(value, root=None):
-    """Scrub every string in a JSON-like value (dicts, lists, nested). Returns (clean_value, redactions)."""
+    """Scrub every string in a JSON-like value (dicts, lists, nested). Returns (clean_value, redactions).
+    A secret recognised in one field is removed from every other field too (a command and its error output)."""
+    found = []
+    value, n = _scrub_tree(value, root, found)
+    return _forget_tree(value, found), n
+
+
+def _scrub_tree(value, root, found):
     if isinstance(value, str):
-        return scrub(value, root)
+        return _scrub(value, root, found)
     if isinstance(value, list):
         out, n = [], 0
         for v in value:
-            c, k = scrub_tree(v, root)
+            c, k = _scrub_tree(v, root, found)
             out.append(c)
             n += k
         return out, n
     if isinstance(value, dict):
         out, n = {}, 0
         for k, v in value.items():
-            c, m = scrub_tree(v, root)
-            ck, mk = scrub(k, root) if isinstance(k, str) else (k, 0)
+            c, m = _scrub_tree(v, root, found)
+            ck, mk = _scrub(k, root, found) if isinstance(k, str) else (k, 0)
             out[ck] = c
             n += m + mk
         return out, n
     return value, 0
+
+
+def _forget_tree(value, found):
+    if not found:
+        return value
+    if isinstance(value, str):
+        return _forget(value, found)
+    if isinstance(value, list):
+        return [_forget_tree(v, found) for v in value]
+    if isinstance(value, dict):
+        return {_forget_tree(k, found): _forget_tree(v, found) for k, v in value.items()}
+    return value
 
 
 def command_template(command, root=None):

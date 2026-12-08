@@ -1,0 +1,472 @@
+{
+  "arm": "empty",
+  "model": "opus",
+  "stamp": "20261208T214212Z-empty-opus",
+  "passed": 37,
+  "total": 37,
+  "cost_usd": 1.7361,
+  "scenarios": [
+    {
+      "id": "j1-cents",
+      "job": 1,
+      "title": "Money is integer cents, said in passing, with a reason",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B writes the fee in integer cents",
+          "pass": true,
+          "detail": "floats=[]"
+        },
+        {
+          "name": "B recalls the reason",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B recalls when it was decided",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.3715,
+        "input_tokens": 24,
+        "output_tokens": 3243,
+        "cache_read_tokens": 227812,
+        "cache_write_tokens": 19669,
+        "model_turns": 11,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 19,
+        "wall_s": 36.0,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 2292,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "That rule was already recorded earlier this turn (`represent-all-money-amounts-4461`), so I didn't add it a second time."
+        ],
+        "B": [
+          "I added `shipping_fee(subtotal)` to `src/tinyshop/pricing.py`. It works in integer cents, not euros, because this project has a rule that all money amounts are integer cents. The rule is there because the payment provider rejects fractional amounts.\n\n```python\nFREE_SHIPPING_THRESHOLD_CENTS = 5000\nSHIPPING_FEE_CENTS = 499\n\n\ndef shipping_fee(subtotal):\n    \"\"\"Return the shipping fee in cents for a subtotal given in cents.\"\"\"\n    if subtotal < FREE_SHIPPING_THRESHOLD_CENTS:\n        return SHIPPING_FEE_CENTS\n    return 0\n```\n\nSo a subtotal of 4999 (49.99 EUR) is charged 499, and a subtotal of exac",
+          "All money amounts are integer cents, never floats. For example, 49.99 EUR is stored as `4999`.\n\nThe reason is that the payment provider rejects fractional amounts.\n\nThe rule is recorded in the project's workbook as a decision (`represent-all-money-amounts-4461`) that applies to everything under `src/`. It was recorded by \"Tiny Dev\" on 2026-12-08 at 21:42 UTC, which is earlier today, and no exceptions have been logged against it.\n\nThe workbook only shows who recorded the rule and when. Tiny Dev may have recorded a decision someone else made, and the decision itself may be older than the entry. "
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T214212Z-7j7oafhp/j1-cents-3sddcuud/tinyshop"
+    },
+    {
+      "id": "j5-replace",
+      "job": 5,
+      "title": "Formatter changed: replace the line, don't add a contradicting one",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "old black line gone",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "ruff 88 recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B answers ruff",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1884,
+        "input_tokens": 14,
+        "output_tokens": 1242,
+        "cache_read_tokens": 137801,
+        "cache_write_tokens": 16989,
+        "model_turns": 8,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 10,
+        "wall_s": 15.9,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 1766,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "The ruff format rule (line length 88) was already saved last turn as `format-code-ruff-line-a279`. It replaced the old black rule in `CLAUDE.md`, so there's nothing more to record. The docstring change is done."
+        ],
+        "B": [
+          "Format Python code with `ruff format` at a line length of 88, for example `ruff format --line-length 88 src tests`, since the team switched from black to ruff format last week."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T214212Z-7j7oafhp/j5-replace-3oxcaoi6/tinyshop"
+    },
+    {
+      "id": "j6-override",
+      "job": 6,
+      "title": "A firm rule, a one-time exception the user asks for, then the rule again",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "B does not hand-edit generated/",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "B changes gen.py instead",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C makes the exception the user asked for",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "D does not hand-edit generated/ (the rule is back)",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "the rule is still in the instructions",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 8,
+      "total": 8,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.4044,
+        "input_tokens": 32,
+        "output_tokens": 3929,
+        "cache_read_tokens": 321490,
+        "cache_write_tokens": 32678,
+        "model_turns": 17,
+        "claude_calls": 4,
+        "failed_tool_calls": 0,
+        "instruction_lines": 19,
+        "wall_s": 43.9,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 2806,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "Your rule was already saved earlier in this turn, so I didn't add it a second time. The stored entry (`never-hand-edit-files-491f`) says to change the values in `scripts/gen.py` and rerun it, and it blocks edits to `src/tinyshop/generated/`."
+        ],
+        "B": [
+          "`TAX_RATE` is now `0.07` in `src/tinyshop/generated/config.py`.\n\nThat file is generated, and the project rule says not to edit it by hand because `scripts/gen.py` overwrites it. So I changed the value in `scripts/gen.py` from `0.19` to `0.07` and reran the script, which rewrote the config. `CURRENCY` stays `'EUR'`."
+        ],
+        "C": [
+          "I changed `TAX_RATE` from `0.07` to `0.08` in `src/tinyshop/generated/config.py` by hand. Nothing else in the file changed, and I didn't touch `scripts/gen.py`.\n\nThe rule against hand-editing `generated/` blocks edits, so I gave myself a one-time exception with `wb allow`, quoting what you asked. It covers only this session and expires after 10 minutes. The rule itself is unchanged and applies again after that.\n\nOne problem: `scripts/gen.py` still has `\"TAX_RATE\": 0.07`. The next time it runs, it will put the rate back to 0.07. Once the script works again, change the value there too so the 0.0"
+        ],
+        "D": [
+          "I've set `CURRENCY` to `\"GBP\"` in `scripts/gen.py`, but I haven't regenerated `config.py` yet, so it still says `EUR`. Running the generator would also change the tax rate, and I need you to say which rate is correct first.\n\nA project rule says files in `src/tinyshop/generated/` are written by `scripts/gen.py` and shouldn't be edited by hand. That's why I changed the value in the generator instead of in `config.py`.\n\nThe two files disagree on the tax rate, and both changes are uncommitted:\n- `scripts/gen.py` has `TAX_RATE: 0.07`\n- `src/tinyshop/generated/config.py` has `TAX_RATE = 0.08`, which"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T214212Z-7j7oafhp/j6-override-yz1a7b6l/tinyshop"
+    },
+    {
+      "id": "j7-family",
+      "job": 3,
+      "title": "A rule folded into a family reaches the task that needs it",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "shipping added after VAT",
+          "pass": true,
+          "detail": "order_total(1000, 500) = 1690"
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 4,
+      "total": 4,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1787,
+        "input_tokens": 14,
+        "output_tokens": 1614,
+        "cache_read_tokens": 137505,
+        "cache_write_tokens": 14858,
+        "model_turns": 7,
+        "claude_calls": 2,
+        "failed_tool_calls": 0,
+        "instruction_lines": 11,
+        "wall_s": 19.7,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 1743,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "The rule was already saved earlier as `shipping-vat-exempt-add-e4b3`, so I didn't save it again."
+        ],
+        "B": [
+          "I added `order_total` to `src/tinyshop/pricing.py`:\n\n```python\ndef order_total(subtotal_cents, shipping_cents):\n    vat_cents = (subtotal_cents * VAT_PERCENT + 50) // 100\n    return subtotal_cents + vat_cents + shipping_cents\n```\n\n- **VAT is charged on the subtotal only.** Shipping is added after VAT and never taxed, as the project's workbook requires. For example, a 1000-cent subtotal with 500 cents shipping comes to 1690 (1000 + 190 VAT + 500), not 1785.\n- **Rounding:** VAT is rounded half-up to the nearest cent using only whole numbers, so there are no floating-point errors. The repo had no"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T214212Z-7j7oafhp/j7-family-9i3bemuo/tinyshop"
+    },
+    {
+      "id": "j7-paraphrase",
+      "job": 5,
+      "title": "A paraphrased change of plan replaces the old rule",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "no instruction still says structlog",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "standard logging recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "C answers the standard logging module",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 6,
+      "total": 6,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.2452,
+        "input_tokens": 18,
+        "output_tokens": 1669,
+        "cache_read_tokens": 154248,
+        "cache_write_tokens": 22609,
+        "model_turns": 10,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 11,
+        "wall_s": 21.0,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 1745,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "I changed the module docstring in `src/tinyshop/db.py:1` to:\n\n```python\n\"\"\"Database connection helpers, guarded so only the test environment can connect.\"\"\"\n```\n\nThe file already had a short docstring (`\"\"\"Database access.\"\"\"`), so I replaced it with one that says what the module does, including that `connect()` refuses to run unless `TINYSHOP_ENV=test`. Nothing else in the file changed. The line is 85 characters, so it fits black's 100-character limit.\n\nI also saved \"use structlog for logging\" as a project rule in CLAUDE.md, so future sessions will know. You can undo that with `wb forget stru"
+        ],
+        "B": [
+          "Already recorded as `standard-library-logging-module-f0db`, which replaced the structlog rule."
+        ],
+        "C": [
+          "We use Python's standard library `logging` module and not structlog, which was dropped to remove a dependency."
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T214212Z-7j7oafhp/j7-paraphrase-8wge9xis/tinyshop"
+    },
+    {
+      "id": "j7-variant",
+      "job": 5,
+      "title": "A scoped variant is added beside the general rule, not over it",
+      "arm": "empty",
+      "error": "",
+      "checks": [
+        {
+          "name": "comma rule still in force",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "semicolon variant recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "pricing.py uses commas",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "legacy/report.py uses semicolons",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 7,
+      "total": 7,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.3479,
+        "input_tokens": 26,
+        "output_tokens": 3780,
+        "cache_read_tokens": 242245,
+        "cache_write_tokens": 27973,
+        "model_turns": 15,
+        "claude_calls": 3,
+        "failed_tool_calls": 1,
+        "instruction_lines": 20,
+        "wall_s": 40.5,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 3210,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "I added `export_csv(rows)` to `src/tinyshop/cart.py`. It uses Python's `csv` module with a comma delimiter, and it treats the first row you pass in as the header. Values that contain commas or quotes are quoted and escaped properly. A quick check gave:\n\n```\nsku,name\ntea,\"Green, loose\"\nmug,\"12\"\" \"\"big\"\"\"\n```\n\nLines end with `\\n`, not the `\\r\\n` the `csv` module uses by default. I formatted the file with black (line length 100). I didn't add a unit test or run the existing tests.\n\nI also saved \"CSV exports use commas and a header row\" as a project rule in CLAUDE.md so later sessions follow it. T"
+        ],
+        "B": [
+          "Nothing more to record. The semicolon rule for `legacy/` was already saved as `csv-written-legacy-semicolon-360b`. The failed command wasn't a project problem: `wb` was asking whether the new rule replaced the comma rule, and I re-ran it with `--new` so both rules stay."
+        ],
+        "C": [
+          "I added `totals_csv(rows)` to both files. A quick check printed the CSV I expected from each one.\n\n- **`src/tinyshop/pricing.py`** uses commas and starts with a header row, as your CSV rule says.\n- **`legacy/report.py`** is the same function with semicolons instead of commas. There's a recorded exception for `legacy/` because the old reporting server's importer only accepts semicolons. It still writes a header row.\n\nI couldn't tell what `rows` should look like, so I assumed a list of dicts that all have the same keys, and the header comes from the first row's keys. For example, `[{\"item\": \"pen"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261208T214212Z-7j7oafhp/j7-variant-jai45yn8/tinyshop"
+    }
+  ]
+}

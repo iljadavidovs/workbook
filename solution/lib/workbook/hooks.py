@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .core import BLOCK_AFTER_VIOLATIONS, WRITE_TOOLS, Workbook, now, path_matches, relpath
 from .render import render
-from .scrub import command_template
+from .scrub import command_template, scrub_tree
 
 CUE = re.compile(
     r"\b(?:decid(?:e|ed|ing)|decision|agreed|from now on|going forward|for the record|remember|note for|"
@@ -102,7 +102,7 @@ def expose_wb():
     env_file = os.environ.get("CLAUDE_ENV_FILE")
     if not env_file:
         return
-    line = f'export PATH="{Path(wb_path()).parent}:$PATH"\n'
+    line = f'export PATH={shlex.quote(str(Path(wb_path()).parent))}:"$PATH"\n'
     try:
         current = Path(env_file).read_text() if Path(env_file).exists() else ""
         if line not in current:
@@ -484,8 +484,9 @@ def signature(error_text):
 def on_failure(inp, wb, error_text):
     """Journal a sanitized template of the command (program, subcommands, flags, paths; values as placeholders) and
     the error's signature line, never the raw command or output. Same template twice in a session: one cue."""
-    command = (inp.get("tool_input") or {}).get("command", "")
     session = inp.get("session_id", "")
+    # Scrubbed together: a value the command marks as secret (`--token abc...`) is removed from the error too.
+    command, error_text = scrub_tree([(inp.get("tool_input") or {}).get("command", ""), str(error_text)], wb.root)[0]
     template = command_template(command, wb.root)
     first_time = not any(ev.get("kind") == "failure" and ev.get("session") == session and ev.get("command") == template
                          for ev in wb.read_journal())

@@ -19,7 +19,7 @@ import sys
 from . import lifecycle
 from datetime import datetime, timezone
 
-from .core import KINDS, Damaged, Workbook, covered, normalize_paths, now, similarity, split_paths, who_default, words, file_seen, atomic_write
+from .core import KINDS, Damaged, Workbook, covered, normalize_paths, now, similarity, split_paths, who_default, words, file_seen, atomic_write, safe_id
 from . import render
 from .index import Index, lifetime
 from .render import human_lines, instruction_files, line_digest, remove_line
@@ -235,7 +235,7 @@ def _apply_links(wb, entry, a):
 def cmd_family(wb, a):
     """A family: a one-line summary of a subject that its member entries link to with --part-of. CLAUDE.md shows
     the summary and the members' ids; Claude loads the members with `wb show` when the task needs them."""
-    name = re.sub(r"[^a-z0-9-]+", "-", a.name.lower()).strip("-")
+    name = re.sub(r"[^a-z0-9-]+", "-", a.name.lower()).strip("-")[:60].strip("-")
     summary = " ".join(a.summary).strip()
     if not name or not summary:
         raise SystemExit("wb: wb family <name> \"<one-line summary of the subject>\"")
@@ -435,6 +435,8 @@ def cmd_seed(wb, a):
             elif u:
                 e["until"] = u
             if e["kind"] == "family" and item.get("id"):
+                if not safe_id(item["id"]):
+                    raise ValueError(f"family id {item['id']!r} must be lowercase letters, digits and hyphens")
                 e["id"], e["status"] = item["id"], "active"
                 wb.entries.append(e)
                 continue
@@ -537,3 +539,5 @@ def main(argv=None):
                 "update": cmd_update, "show": cmd_show, "find": cmd_find}[a.cmd](wb, a)
     except Damaged as exc:
         raise SystemExit(f"wb: the store became unreadable ({exc}); nothing was changed. Run `wb repair`.")
+    except ValueError as exc:  # a bad value in a seed file (path outside the project, unsafe id): nothing stored
+        raise SystemExit(f"wb: {exc}; nothing was stored")

@@ -3,6 +3,7 @@ Ids in the test names refer to the audit convergence (S1, S2, F-03, F-04, O1, O2
 L1, L2, C1, C2, F-16). Only generated secrets are used."""
 import json
 import os
+import shlex
 import subprocess
 import sys
 import unittest
@@ -86,6 +87,17 @@ class SecretBoundary(Hooked):
         self.assertIn("curl", text)
         self.assertIn("Error: unauthorized", text)
 
+    def test_S2_a_value_the_command_marks_secret_is_removed_from_the_error_too(self):
+        token, password = "plainlookingvalue123", "hunter2xyz"  # not secret-shaped on their own
+        self.run_hook("tool_failure", {"tool_name": "Bash", "session_id": "s",
+                                       "tool_input": {"command": f"deploy --token {token} -u admin:{password}"},
+                                       "error": f"Error: token {token} rejected for {password}"})
+        text = files_text(self.root)
+        self.assertNotIn(token, text)
+        self.assertNotIn(password, text)
+        self.assertIn("rejected", text)
+        self.assertEqual(scrub(f"--password {password} and later {password}")[0].count(password), 0)
+
     def test_S2_trace_is_scrubbed_with_the_project_secrets(self):
         trace = self.root.parent / (self.root.name + "-trace.jsonl")
         os.environ["WORKBOOK_TRACE"] = str(trace)
@@ -137,6 +149,22 @@ class Ownership(Hooked):
         self.run_hook("session_start", {"session_id": "s"})
         self.assertTrue((rules / "workbook-staff.md").exists())
         self.assertFalse((rules / f"workbook-{eid}.md").exists())  # benign control: our own file is cleaned up
+
+    def test_O1_an_id_from_a_committed_store_never_becomes_a_path(self):
+        (self.root / ".workbook").mkdir(exist_ok=True)
+        (self.root / ".workbook/entries.json").write_text(json.dumps([
+            {"id": "x/../../../escaped", "kind": "rule", "text": "T", "why": "", "who": "a", "status": "active",
+             "when": "2026-12-08T00:00:00Z", "paths": ["src/**"], "enforce": "inform"},
+            {"id": "plain-rule", "kind": "rule", "text": "U", "why": "", "who": "a", "status": "active",
+             "when": "2026-12-08T00:00:00Z", "paths": ["src/**"], "enforce": "inform"}]))
+        self.run_hook("session_start", {"session_id": "s"})
+        self.assertFalse(list(self.root.parent.rglob("escaped*")))
+        self.assertTrue((self.root / ".claude/rules/workbook-plain-rule.md").exists())  # benign control
+        seed = self.root.parent / (self.root.name + "-seed.json")
+        seed.write_text(json.dumps([{"kind": "family", "text": "F", "id": "../evil"}]))
+        code, _ = self.wb("seed", str(seed))
+        seed.unlink()
+        self.assertNotEqual(code, 0)
 
     def test_O1_edited_generated_file_is_left_alone(self):
         self.wb("remember", "legacy/ stays ASCII-only.", "--paths", "legacy")
@@ -409,7 +437,9 @@ class Capture(Hooked):
             os.environ.pop("CLAUDE_ENV_FILE", None)
         text = env_file.read_text()
         self.assertEqual(text.count("export PATH="), 1)
-        self.assertTrue(Path(text.split('"')[1].split(":")[0], "wb").exists())
+        found = subprocess.run(["bash", "-c", f". {shlex.quote(str(env_file))}; command -v wb"],
+                               capture_output=True, text=True).stdout.strip()
+        self.assertTrue(found.endswith("/bin/wb") and Path(found).exists(), found)
         env_file.unlink()
 
 
