@@ -127,6 +127,10 @@ SAME = {"stdlib": "standard library", "deps": "dependencies", "dependency": "dep
 
 
 def _stem(w):
+    """blocks, blocking, blocked -> block: enough to see the same subject, no dictionary needed."""
+    for end in ("ing", "ed"):
+        if len(w) > len(end) + 3 and w.endswith(end):
+            return w[:-len(end)]
     return w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
 
 
@@ -139,6 +143,14 @@ def similarity(a, b):
     """Word overlap (Jaccard). 'always X' and 'never X' score high on purpose: that's a contradiction."""
     wa, wb = words(a), words(b)
     return len(wa & wb) / len(wa | wb) if wa and wb else 0.0
+
+
+def covered(new, line):
+    """How much of a new entry a line already says (share of the new entry's words, at least 3 shared). Finds a
+    long line that repeats a short rule among other facts, which Jaccard misses (dogfooding: WORKBOOK.md D11)."""
+    wa, wb = words(new), words(line)
+    shared = len(wa & wb)
+    return shared / len(wa) if wa and shared >= 3 else 0.0
 
 
 def make_id(text, taken):

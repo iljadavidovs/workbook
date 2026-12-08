@@ -12,10 +12,11 @@ import re
 import sys
 
 from . import lifecycle
-from .core import KINDS, Workbook, normalize_paths, now, similarity, who_default
+from .core import KINDS, Workbook, covered, normalize_paths, now, similarity, who_default
 from .render import human_lines, instruction_files, remove_line, render
 
 SIMILAR = 0.3  # word overlap from which an existing line counts as "the same subject"
+COVERED = 0.4  # share of the new entry's words a line already holds: "already said there"
 
 
 def _where(e):
@@ -35,7 +36,7 @@ def related(wb, text):
             # A line may hold several facts ("Plain code; stdlib only; no install"), or be a table row.
             clauses = [c for c in re.split(r"[;|]", line) if c.strip()]
             s = max([similarity(text, line)] + [similarity(text, c) for c in clauses])
-            if s >= SIMILAR:
+            if s >= SIMILAR or covered(text, line) >= COVERED:
                 out.append((s, f"{rel}:{n}", line.strip()))
     return sorted(out, reverse=True)[:5]
 

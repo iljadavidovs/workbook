@@ -41,6 +41,7 @@ class Project(unittest.TestCase):
         (self.root / ".env").write_text("SERVICE_PASSWORD=hunter2hunter2\n")
         sh(self.root, "git", "add", "-A")
         sh(self.root, "git", "commit", "-qm", "init")
+        os.environ.pop("WORKBOOK_TRACE", None)  # a harness trace must not collect the tests' own hook calls
         self.old_cwd = os.getcwd()
         os.chdir(self.root)
         os.environ.pop("CLAUDE_PROJECT_DIR", None)
@@ -148,6 +149,15 @@ class RememberTest(Project):
         code, out = self.wb("remember", "Use the Python standard library only; no third-party packages.", "--why", "x")
         self.assertEqual(code, 3)
         self.assertIn("WORKBOOK.md:3", out)
+
+    def test_long_line_that_already_says_it_is_found(self):
+        (self.root / "WORKBOOK.md").write_text("| D11 | Enforcement ladder: first scoped write, one briefing; then "
+                                               "notes; 3 violations then block. | Blocks are earned. | done |\n")
+        with open(self.root / "CLAUDE.md", "a") as fh:
+            fh.write("\nStart here: @WORKBOOK.md\n")
+        code, out = self.wb("remember", "A scoped rule starts blocking after 3 violations (not 2).", "--why", "x")
+        self.assertEqual(code, 3)
+        self.assertIn("WORKBOOK.md:1", out)
 
     def test_path_rule_goes_to_scoped_rule_file(self):
         self.wb("remember", "legacy/ stays ASCII-only.", "--paths", "legacy")
