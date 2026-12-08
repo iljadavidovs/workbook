@@ -5,3 +5,4 @@ __pycache__/
 evals/results/**/*.jsonl
 evals/results/**/work/
 .claude/settings.local.json
+evals/results/.field-cache/

@@ -122,8 +122,17 @@ STOP = set("the a an and or of to in for with is are be it its this that these w
            "use uses used using do does should must can e g eg ie like such than rather instead".split())
 
 
+SAME = {"stdlib": "standard library", "deps": "dependencies", "dependency": "dependencies", "repo": "repository",
+        "docs": "documentation", "config": "configuration", "dont": "never", "don't": "never"}
+
+
+def _stem(w):
+    return w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
+
+
 def words(text):
-    return {w for w in re.findall(r"[a-z0-9_]+", text.lower()) if w not in STOP and len(w) > 1}
+    text = " ".join(SAME.get(w, w) for w in text.lower().split())
+    return {_stem(w) for w in re.findall(r"[a-z0-9_]+", text) if w not in STOP and len(w) > 1}
 
 
 def similarity(a, b):

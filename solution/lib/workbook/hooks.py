@@ -86,6 +86,8 @@ def context(event, text):
 # ---------- SessionStart ----------
 
 def session_start(inp, wb):
+    if inp.get("source", "startup") == "startup":
+        wb.journal("session", session=inp.get("session_id", ""))
     report = lifecycle.session_report(wb)
     changed = render(wb)
     trace("SessionStart", source=inp.get("source"), injected=len(report), rendered=changed)
@@ -196,8 +198,11 @@ def guards_hit(wb, targets, allowed=()):
 
 
 def briefing(inp, wb, targets):
-    """First write this session under a scoped rule's paths: stop once and show the rule *before* the content
-    is written. Native path rules only load on reads; a heredoc or a new file can miss them."""
+    """First write this session under a scoped rule's paths: show the rule at the moment it matters. Native path
+    rules only load on reads; a heredoc or a new file can miss them.
+    - A rule that forbids touching the files (--no-edit): stop once, before anything is written.
+    - A rule about how to write there: let the write through and ask Claude to check it (field trial: stopping
+      every first write, even an unrelated docstring, taught Claude to retry blindly)."""
     session = inp.get("session_id", "")
     briefed = {ev.get("id") for ev in wb.read_journal() if ev.get("kind") == "briefed" and ev.get("session") == session}
     allowed = allowed_ids(wb, session)
@@ -206,21 +211,39 @@ def briefing(inp, wb, targets):
            for t in targets if path_matches(t, e["paths"])]
     if not due:
         return None
-    seen, lines = set(), []
+    seen, lines, stop = set(), [], False
     for e, t in due:
         if e["id"] in seen:
             continue
         seen.add(e["id"])
+        stop = stop or bool(e.get("no_edit"))
         wb.journal("briefed", session=session, id=e["id"])
         lines.append(f"- {e['text']}" + (f" Why: {e['why']}" if e.get("why") else "")
                      + f" (`{e['id']}`, {', '.join(e['paths'])})")
+    exception = (f"If they explicitly ask for an exception, run `wb allow {due[0][0]['id']} --why \"<their words>\"`; "
+                 "the rule stays.")
+    if not stop:
+        note = (f"[workbook] {due[0][1]} is covered by this project rule (shown once per session):\n" + "\n".join(lines)
+                + "\nCheck that this change follows it. If it doesn't, correct it right away and tell the user. "
+                + exception)
+        trace("PreToolUse", decision="note", ids=sorted(seen), target=due[0][1], injected=len(note))
+        return context("PreToolUse", note)
     reason = (f"[workbook] Not written yet: {due[0][1]} is covered by this project rule:\n" + "\n".join(lines)
               + "\nMake your change so that it follows this rule, then write it again. If the request conflicts "
-              "with the rule, follow the rule and tell the user. If they explicitly ask for an exception, run "
-              f"`wb allow {due[0][0]['id']} --why \"<their words>\"` first; the rule stays.")
+              "with the rule, follow the rule and tell the user. " + exception)
     trace("PreToolUse", decision="brief", ids=sorted(seen), target=due[0][1], injected=len(reason))
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                    "permissionDecisionReason": reason}}
+
+
+def note_applied(inp, wb, targets):
+    """Journal, once per session, each scoped rule that this write falls under: how `wb check` tells used rules
+    from ones that never apply any more."""
+    session = inp.get("session_id", "")
+    done = {ev.get("id") for ev in wb.read_journal() if ev.get("kind") == "applied" and ev.get("session") == session}
+    for e in wb.active():
+        if e.get("paths") and e["id"] not in done and any(path_matches(t, e["paths"]) for t in targets):
+            wb.journal("applied", session=session, id=e["id"])
 
 
 def pre_tool(inp, wb):
@@ -236,6 +259,7 @@ def pre_tool(inp, wb):
                and any(path_matches(t, e["paths"]) for t in targets)]
     if touched and lifecycle.expire(wb, touched):
         render(wb)
+    note_applied(inp, wb, targets)
     allowed = allowed_ids(wb, inp.get("session_id", ""))
     if allowed:
         for e in wb.active():

@@ -141,12 +141,32 @@ class RememberTest(Project):
         Workbook(self.root).journal("cue", prompt='remember pa"ss\\word99')
         self.assertNotIn("word99", (self.root / ".workbook/local/journal.jsonl").read_text())
 
+    def test_duplicates_in_imported_files_are_found(self):
+        (self.root / "WORKBOOK.md").write_text("# Workbook\n\n- Python standard library only: no third-party packages.\n")
+        with open(self.root / "CLAUDE.md", "a") as fh:
+            fh.write("\nStart here: @WORKBOOK.md\n")
+        code, out = self.wb("remember", "Use the Python standard library only; no third-party packages.", "--why", "x")
+        self.assertEqual(code, 3)
+        self.assertIn("WORKBOOK.md:3", out)
+
     def test_path_rule_goes_to_scoped_rule_file(self):
         self.wb("remember", "legacy/ stays ASCII-only.", "--paths", "legacy")
         rules = list((self.root / ".claude/rules").glob("workbook-*.md"))
         self.assertEqual(len(rules), 1)
         self.assertIn('paths:\n  - "legacy/**"', rules[0].read_text())
         self.assertNotIn("ASCII", (self.root / "CLAUDE.md").read_text())
+
+    def test_scoped_rules_are_indexed_in_claude_md(self):
+        self.wb("remember", "legacy/ stays ASCII-only.", "--paths", "legacy")
+        text = (self.root / "CLAUDE.md").read_text()
+        self.assertIn("`legacy/**` (1)", text)
+        self.assertNotIn("ASCII", text)  # the content loads with the files, not everywhere
+
+    def test_new_claude_md_has_no_leading_blank_lines(self):
+        (self.root / "CLAUDE.md").unlink()
+        self.wb("remember", "All money amounts are integer cents.", "--why", "provider")
+        self.wb("remember", "Commit messages use the imperative mood.", "--why", "style", "--new")
+        self.assertTrue((self.root / "CLAUDE.md").read_text().startswith("<!-- workbook:begin -->"))
 
     def test_forget_removes_projection(self):
         self.wb("remember", "Commit messages use the imperative mood.")
@@ -169,6 +189,55 @@ class LifecycleTest(Project):
         ended = lifecycle.expire(Workbook(self.root))
         self.assertEqual(len(ended), 1)
         self.assertIn("merged", ended[0][1])
+
+    def test_until_merged_follows_remote_branch(self):
+        remote = self.root.parent / (self.root.name + "-remote")
+        sh(self.root.parent, "git", "clone", "-q", "--bare", str(self.root), str(remote))
+        sh(self.root, "git", "remote", "add", "origin", str(remote))
+        sh(self.root, "git", "checkout", "-qb", "release")
+        (self.root / "legacy/a.py").write_text("x = 3\n")
+        sh(self.root, "git", "commit", "-qam", "backport")
+        sh(self.root, "git", "push", "-q", "origin", "release")
+        sh(self.root, "git", "checkout", "-q", "main")
+        sh(self.root, "git", "branch", "-qD", "release")
+        sh(self.root, "git", "fetch", "-q", "origin")
+        self.wb("remember", "Freeze legacy/ until release is merged.", "--paths", "legacy", "--until-merged", "release")
+        e = Workbook(self.root).active()[0]
+        self.assertTrue(e["until"]["tip"])
+        self.assertEqual(lifecycle.expire(Workbook(self.root)), [])
+        sh(self.root, "git", "merge", "-q", "--no-edit", "origin/release")
+        self.assertIn("origin/release", lifecycle.expire(Workbook(self.root))[0][1])
+
+    def test_branch_created_later_from_main_does_not_expire_at_once(self):
+        self.wb("remember", "Freeze legacy/ until hotfix is merged.", "--paths", "legacy", "--until-merged", "hotfix")
+        sh(self.root, "git", "branch", "hotfix")  # created from main: an ancestor, but nothing merged yet
+        self.assertEqual(lifecycle.expire(Workbook(self.root)), [])
+        self.assertTrue(Workbook(self.root).active()[0]["until"]["tip"])
+        sh(self.root, "git", "checkout", "-q", "hotfix")
+        (self.root / "legacy/a.py").write_text("x = 4\n")
+        sh(self.root, "git", "commit", "-qam", "fix")
+        sh(self.root, "git", "checkout", "-q", "main")
+        self.assertEqual(lifecycle.expire(Workbook(self.root)), [])
+        sh(self.root, "git", "merge", "-q", "--no-edit", "hotfix")
+        self.assertEqual(len(lifecycle.expire(Workbook(self.root))), 1)
+
+    def test_paths_that_never_existed_are_not_stale(self):
+        with open(self.root / "CLAUDE.md", "a") as fh:
+            fh.write("\n- The store is created at `.workbook/entries.json` on first use.\n")
+        self.assertNotIn(".workbook/entries.json", lifecycle.session_report(Workbook(self.root)))
+
+    def test_unused_scoped_rule_is_offered_once(self):
+        self.wb("remember", "legacy/ stays ASCII-only.", "--paths", "legacy")
+        self.wb("remember", "scripts/ stay POSIX sh.", "--paths", "scripts", "--new")
+        wb = Workbook(self.root)
+        for n in range(lifecycle.UNUSED_AFTER):
+            wb.journal("session", session=f"s{n}")
+            if n == 3:
+                wb.journal("applied", session="s3", id=wb.active()[1]["id"])
+        report = lifecycle.session_report(Workbook(self.root))
+        self.assertIn(wb.active()[0]["id"], report)
+        self.assertNotIn(wb.active()[1]["id"], report)  # it applied to a change: in use
+        self.assertNotIn("has not applied", lifecycle.session_report(Workbook(self.root)))  # offered once
 
     def test_stale_reference_with_rename(self):
         sh(self.root, "git", "mv", "scripts/build.sh", "scripts/package.sh")
@@ -313,8 +382,11 @@ class HookTest(Project):
     def test_briefing_once_per_session_for_scoped_rules(self):
         self.wb("remember", "legacy/ stays ASCII-only.", "--paths", "legacy")
         edit = {"tool_name": "Edit", "tool_input": {"file_path": "legacy/a.py"}, "session_id": "s"}
-        self.assertIn("ASCII", self.run_hook("pre_tool", edit)["hookSpecificOutput"]["permissionDecisionReason"])
+        first = self.run_hook("pre_tool", edit)["hookSpecificOutput"]
+        self.assertNotIn("permissionDecision", first)  # a rule about how to write: a note, not a stop
+        self.assertIn("ASCII", first["additionalContext"])
         self.assertIsNone(self.run_hook("pre_tool", edit))
+        self.assertIsNone(self.run_hook("pre_tool", dict(edit, session_id="t"))["hookSpecificOutput"].get("permissionDecision"))
         self.assertIsNone(self.run_hook("pre_tool", {"tool_name": "Edit", "session_id": "s",
                                                      "tool_input": {"file_path": "src/x.py"}}))
 

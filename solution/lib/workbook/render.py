@@ -38,10 +38,24 @@ def _sorted(entries):
     return sorted(entries, key=lambda e: (KIND_ORDER.get(e.get("kind"), 9), e.get("when", "")))
 
 
-def block_text(entries):
-    if not entries:
+def scoped_index(entries):
+    """One line naming where folder rules apply, without their content: they load with their files, so a question
+    like 'what are our rules?' would otherwise miss them (field trial)."""
+    counts = {}
+    for e in entries:
+        key = ", ".join(e["paths"])
+        n, blocked = counts.get(key, (0, False))
+        counts[key] = (n + 1, blocked or (e.get("no_edit") and e.get("enforce") == "block"))
+    if not counts:
+        return []
+    parts = [f"`{k}` ({n}{', edits blocked' if b else ''})" for k, (n, b) in sorted(counts.items())]
+    return ["- Rules for some paths load when you work there; `wb list` shows them all: " + ", ".join(parts) + "."]
+
+
+def block_text(entries, scoped=()):
+    if not entries and not scoped:
         return ""
-    return "\n".join([BEGIN, HEADER, *map(entry_line, _sorted(entries)), END])
+    return "\n".join([BEGIN, HEADER, *map(entry_line, _sorted(entries)), *scoped_index(scoped), END])
 
 
 def _write_if_changed(path, text):
@@ -58,7 +72,7 @@ def render(wb):
     active = wb.active()
     claude_md = wb.root / "CLAUDE.md"
     current = claude_md.read_text() if claude_md.exists() else ""
-    block = block_text([e for e in active if not e.get("paths")])
+    block = block_text([e for e in active if not e.get("paths")], [e for e in active if e.get("paths")])
     pattern = re.compile(r"\n*" + re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", re.S)
     if pattern.search(current):
         new = pattern.sub(("\n\n" + block + "\n") if block else "\n", current, count=1)
@@ -66,6 +80,8 @@ def render(wb):
         new = (current.rstrip("\n") + "\n\n" if current.strip() else "") + block + "\n"
     else:
         new = current
+    if new.lstrip("\n").startswith(BEGIN):  # the block alone: no blank lines above it
+        new = new.lstrip("\n")
     if new != current and (new.strip() or claude_md.exists()):
         claude_md.write_text(new)
         changed.append("CLAUDE.md")
@@ -91,13 +107,45 @@ def render(wb):
 
 # ---------- lines people wrote ----------
 
+IMPORT = re.compile(r"(?<![\w`])@((?:\.{1,2}/|[\w-]+/)*[\w.-]+\.md)\b")
+
+
+def imports(path, root, depth=0, seen=None):
+    """Files a CLAUDE.md pulls in with `@path` (Claude Code follows these up to 5 levels): their lines are
+    instructions too, so duplicates and stale lines there count (dogfooding: `@WORKBOOK.md`)."""
+    seen = set() if seen is None else seen
+    out = []
+    if depth >= 5:
+        return out
+    fenced = False
+    for line in path.read_text(errors="ignore").splitlines():
+        if line.strip().startswith("```"):
+            fenced = not fenced
+        if fenced:
+            continue
+        for ref in IMPORT.findall(re.sub(r"`[^`]*`", "", line)):
+            target = (path.parent / ref).resolve()
+            try:
+                target.relative_to(Path(root).resolve())
+            except ValueError:
+                continue  # only the project's own files
+            if target.is_file() and target not in seen:
+                seen.add(target)
+                out += [target] + imports(target, root, depth + 1, seen)
+    return out
+
+
 def instruction_files(root):
     root = Path(root)
     files = [root / n for n in ("CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md")]
     rules = root / ".claude" / "rules"
     if rules.is_dir():
         files += sorted(p for p in rules.rglob("*.md") if not p.name.startswith("workbook-"))
-    return [p for p in files if p.is_file()]
+    files = [p for p in files if p.is_file()]
+    seen = {p.resolve() for p in files}
+    for p in list(files):
+        files += [Path(root) / t.relative_to(root.resolve()) for t in imports(p, root, seen=seen)]
+    return files
 
 
 def human_lines(path):

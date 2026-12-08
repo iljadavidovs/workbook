@@ -10,10 +10,22 @@ from .core import git, git_ok, now, path_matches
 from .render import human_lines, instruction_files
 
 
+def branch_tip(root, branch):
+    """The commit a branch points to: the local branch, else a remote-tracking one (`origin/<branch>`): release
+    branches often exist only on the remote (field trial)."""
+    refs = [branch, f"origin/{branch}"] + [r for r in (git(root, "for-each-ref", "--format=%(refname:short)",
+                                                           f"refs/remotes/*/{branch}") or "").split()]
+    for ref in refs:
+        tip = (git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") or "").strip()
+        if tip:
+            return tip, ref
+    return "", ""
+
+
 def branch_snapshot(root, branch):
     """What a branch looks like now, so we can later tell that it has been merged."""
-    tip = (git(root, "rev-parse", "--verify", "--quiet", f"{branch}^{{commit}}") or "").strip()
-    ahead = (git(root, "rev-list", "--count", f"HEAD..{branch}") or "").strip() if tip else ""
+    tip, _ = branch_tip(root, branch)
+    ahead = (git(root, "rev-list", "--count", f"HEAD..{tip}") or "").strip() if tip else ""
     return {"merged": branch, "tip": tip, "ahead": int(ahead) if ahead.isdigit() else 0}
 
 
@@ -22,11 +34,13 @@ def condition_met(root, entry):
     u = entry.get("until") or {}
     if u.get("merged"):
         branch = u["merged"]
-        tip = (git(root, "rev-parse", "--verify", "--quiet", f"{branch}^{{commit}}") or "").strip()
+        tip, ref = branch_tip(root, branch)
+        if tip and not u.get("tip"):
+            return None  # first sighting of a branch that did not exist when recorded: `expire` takes a snapshot
         if tip:
             moved = tip != u.get("tip")
             if git_ok(root, "merge-base", "--is-ancestor", tip, "HEAD") and (u.get("ahead", 0) > 0 or moved):
-                return f"branch `{branch}` is merged into the current branch"
+                return f"branch `{ref}` is merged into the current branch"
         elif u.get("tip") and u.get("ahead", 0) > 0 and git_ok(root, "merge-base", "--is-ancestor", u["tip"], "HEAD"):
             return f"branch `{branch}` was merged (and since deleted)"
     if u.get("date"):
@@ -42,13 +56,19 @@ def condition_met(root, entry):
 
 def expire(wb, entries=None):
     """End every active entry (or the given ones) whose condition is met. Returns [(entry, reason)]."""
-    ended = []
+    ended, seen = [], False
     for e in wb.active() if entries is None else entries:
+        u = e.get("until") or {}
+        if u.get("merged") and not u.get("tip"):
+            snap = branch_snapshot(wb.root, u["merged"])
+            if snap["tip"]:
+                e["until"], seen = snap, True
+            continue
         reason = condition_met(wb.root, e)
         if reason:
             wb.end(e, "expired", reason)
             ended.append((e, reason))
-    if ended:
+    if ended or seen:
         wb.save()
     return ended
 
@@ -177,14 +197,30 @@ def stale_references(wb):
                 if not PATHLIKE.match(token):
                     continue
                 rel = token[2:] if token.startswith("./") else token
-                if (wb.root / rel).exists():
-                    continue
+                if (wb.root / rel).exists() or not last_commit_touching(wb.root, rel.rstrip("/")):
+                    continue  # exists, or never existed here (a plan, an example, a file created at run time)
                 if moved is None:
                     moved = renames(wb.root)
                 new, commit = moved.get(rel.rstrip("/"), (None, None))
                 found.append({"file": str(path.relative_to(wb.root)), "line": n, "text": line.strip(),
                               "ref": token, "renamed_to": new, "commit": commit})
     return found
+
+
+UNUSED_AFTER = 10  # sessions in which a scoped rule applied to nothing before it is offered for retirement
+
+
+def unused(wb):
+    """Scoped entries that applied to no write in the last UNUSED_AFTER sessions on this machine (journal), and
+    were not offered for retirement in that time. Entries without paths cannot be measured, so are never offered."""
+    events = wb.read_journal()
+    starts = [ev["t"] for ev in events if ev.get("kind") == "session"]
+    if len(starts) < UNUSED_AFTER:
+        return []
+    since = starts[-UNUSED_AFTER]
+    recent = {ev.get("id") for ev in events if ev.get("t", "") >= since
+              and ev.get("kind") in ("applied", "briefed", "violation", "retire-offered")}
+    return [e for e in wb.active() if e.get("paths") and e.get("when", "")[:16] <= since[:16] and e["id"] not in recent]
 
 
 def session_report(wb):
@@ -206,6 +242,11 @@ def session_report(wb):
         notes.append(f"- `{e['id']}` names `{ref}`, which {where}. Rule: "
                      f"\"{e['text']}\". If it no longer applies, run `wb forget {e['id']} --why \"...\"`; "
                      f"if what it names moved, re-record it with `--replaces {e['id']}`.")
+    for e in unused(wb):
+        wb.journal("retire-offered", id=e["id"])
+        notes.append(f"- `{e['id']}` ({', '.join(e['paths'])}) has not applied to any change in the last "
+                     f"{UNUSED_AFTER} sessions: \"{e['text']}\". If it is obsolete, ask the user whether to "
+                     f"`wb forget {e['id']}`; if it still matters, leave it.")
     for s in stale_references(wb):
         hint = (f" git shows it was renamed to `{s['renamed_to']}` in {s['commit']}." if s["renamed_to"]
                 else " It may have been moved or deleted.")

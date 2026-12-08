@@ -8,6 +8,7 @@
 """
 import argparse
 import json
+import re
 import sys
 
 from . import lifecycle
@@ -31,7 +32,9 @@ def related(wb, text):
     for path in instruction_files(wb.root):
         rel = str(path.relative_to(wb.root))
         for n, line in human_lines(path):
-            s = similarity(text, line)
+            # A line may hold several facts ("Plain code; stdlib only; no install"), or be a table row.
+            clauses = [c for c in re.split(r"[;|]", line) if c.strip()]
+            s = max([similarity(text, line)] + [similarity(text, c) for c in clauses])
             if s >= SIMILAR:
                 out.append((s, f"{rel}:{n}", line.strip()))
     return sorted(out, reverse=True)[:5]
@@ -109,11 +112,13 @@ def cmd_remember(wb, a):
     wb.save()
     render(wb)
     wb.journal("recorded", id=entry["id"])
-    print(f"Recorded `{entry['id']}` ({entry['kind']}) -> {_where(entry)}")
+    print(f"Recorded `{entry['id']}` ({entry['kind']}) -> {_where(entry)}. Tell the user in one line what you "
+          f"recorded; they can undo it with `wb forget {entry['id']}`.")
     for r in replaced:
         print(f"  replaced: {r['text']}")
     if entry.get("until") and entry["until"].get("merged") and not entry["until"].get("tip"):
-        print(f"  note: branch `{a.until_merged}` does not exist here; the entry will not expire on its own.")
+        print(f"  note: branch `{a.until_merged}` does not exist here (locally or as origin/{a.until_merged}) yet; "
+              "the entry expires once it exists and is merged, or end it with `wb forget`.")
     return 0
 
 
