@@ -6,7 +6,7 @@
 import re
 from datetime import datetime, timezone
 
-from .core import git, git_ok, now, path_matches
+from .core import git, git_ok, literal_prefix, now, path_matches
 from .render import human_lines, instruction_files
 
 
@@ -22,54 +22,98 @@ def branch_tip(root, branch):
     return "", ""
 
 
-def branch_snapshot(root, branch):
-    """What a branch looks like now, so we can later tell that it has been merged."""
+def base_branch(root, branch):
+    """Where a feature branch gets merged: the remote's default branch, else main/master/trunk/develop, else the
+    branch checked out when the rule was recorded (unless that is the feature branch itself)."""
+    head = (git(root, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD") or "").strip()
+    if head:
+        return head.split("/", 1)[1] if head.startswith("origin/") else head
+    for name in ("main", "master", "trunk", "develop"):
+        if name != branch and branch_tip(root, name)[0]:
+            return name
+    current = (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
+    return current if current not in ("", "HEAD", branch) else ""
+
+
+def branch_snapshot(root, branch, into=None):
+    """What a branch looks like now, so we can later tell that it has been merged into its base branch."""
+    into = into or base_branch(root, branch)
     tip, _ = branch_tip(root, branch)
-    ahead = (git(root, "rev-list", "--count", f"HEAD..{tip}") or "").strip() if tip else ""
-    return {"merged": branch, "tip": tip, "ahead": int(ahead) if ahead.isdigit() else 0}
+    base_tip, _ = branch_tip(root, into) if into else ("", "")
+    ahead = (git(root, "rev-list", "--count", f"{base_tip}..{tip}") or "").strip() if tip and base_tip else ""
+    return {"merged": branch, "into": into, "tip": tip, "ahead": int(ahead) if ahead.isdigit() else 0}
+
+
+def integrated(root, tip, into):
+    """Is commit `tip` part of branch `into` (local or remote)? A merge or fast-forward makes it an ancestor; a squash
+    or rebase merge leaves nothing to add: merging it again would not change the base's files."""
+    for ref in [into, f"origin/{into}"]:
+        base = (git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") or "").strip()
+        if not base:
+            continue
+        if git_ok(root, "merge-base", "--is-ancestor", tip, base):
+            return "merged"
+        tree = (git(root, "merge-tree", "--write-tree", base, tip) or "").split("\n")[0].strip()
+        if tree and tree == (git(root, "rev-parse", f"{base}^{{tree}}") or "").strip():
+            return "squash-merged"
+    return ""
 
 
 def condition_met(root, entry):
-    """A short reason if the entry's `until` condition holds now, else None."""
+    """A short reason if the entry's `until` condition is established now, else None. Checking out a branch, a
+    branch that never had its own commits, or a history git cannot settle never expires a rule."""
     u = entry.get("until") or {}
     if u.get("merged"):
         branch = u["merged"]
+        into = u.get("into") or base_branch(root, branch)
         tip, ref = branch_tip(root, branch)
-        if tip and not u.get("tip"):
-            return None  # first sighting of a branch that did not exist when recorded: `expire` takes a snapshot
-        if tip:
-            moved = tip != u.get("tip")
-            if git_ok(root, "merge-base", "--is-ancestor", tip, "HEAD") and (u.get("ahead", 0) > 0 or moved):
-                return f"branch `{ref}` is merged into the current branch"
-        elif u.get("tip") and u.get("ahead", 0) > 0 and git_ok(root, "merge-base", "--is-ancestor", u["tip"], "HEAD"):
-            return f"branch `{branch}` was merged (and since deleted)"
+        if not into or (tip and not u.get("tip")):
+            return None  # unknown base, or first sighting of a new branch: `expire` takes a snapshot
+        if tip and (u.get("ahead", 0) > 0 or tip != u.get("tip")):
+            how = integrated(root, tip, into)
+            if how:
+                return f"branch `{ref}` is {how} into `{into}`"
+        elif not tip and u.get("tip") and u.get("ahead", 0) > 0:
+            how = integrated(root, u["tip"], into)
+            if how:
+                return f"branch `{branch}` was {how} into `{into}` (and since deleted)"
     if u.get("date"):
         try:
             if datetime.now(timezone.utc).date() >= datetime.strptime(u["date"], "%Y-%m-%d").date():
                 return f"the date {u['date']} has come"
         except ValueError:
             pass
-    if u.get("gone") and not (root / u["gone"]).exists():
+    if u.get("gone") and not (root / u["gone"]).exists() and not (root / u["gone"]).is_symlink():
         return f"`{u['gone']}` no longer exists"
     return None
 
 
+def needs_review(root, entry):
+    """An until-condition git cannot settle either way (the branch was deleted before it had its own commits)."""
+    u = entry.get("until") or {}
+    if u.get("merged") and u.get("tip") and not u.get("ahead") and not branch_tip(root, u["merged"])[0]:
+        return f"branch `{u['merged']}` is gone and git cannot tell whether it was merged"
+    return ""
+
+
 def expire(wb, entries=None):
     """End every active entry (or the given ones) whose condition is met. Returns [(entry, reason)]."""
-    ended, seen = [], False
-    for e in wb.active() if entries is None else entries:
-        u = e.get("until") or {}
-        if u.get("merged") and not u.get("tip"):
-            snap = branch_snapshot(wb.root, u["merged"])
-            if snap["tip"]:
-                e["until"], seen = snap, True
-            continue
-        reason = condition_met(wb.root, e)
-        if reason:
-            wb.end(e, "expired", reason)
-            ended.append((e, reason))
-    if ended or seen:
-        wb.save()
+    ended = []
+    with wb.transaction():
+        ids = None if entries is None else {e["id"] for e in entries}
+        for e in wb.active():
+            if ids is not None and e["id"] not in ids:
+                continue
+            u = e.get("until") or {}
+            if u.get("merged") and not u.get("tip"):
+                snap = branch_snapshot(wb.root, u["merged"], u.get("into"))
+                if snap["tip"]:
+                    e["until"] = snap
+                continue
+            reason = condition_met(wb.root, e)
+            if reason:
+                wb.end(e, "expired", reason)
+                ended.append((e, reason))
     return ended
 
 
@@ -81,23 +125,20 @@ def orphaned(wb):
     return [e for e in wb.active() if e.get("paths") and not any(path_matches(f, e["paths"]) for f in files)]
 
 
-def _literal_prefix(pattern):
-    """'legacy/**' -> 'legacy/', 'src/*.py' -> 'src/', 'a/b.py' -> 'a/b.py' (no wildcard: the whole path)."""
-    cut = min([pattern.find(c) for c in "*?[" if c in pattern] or [len(pattern)])
-    return pattern[:cut] if cut == len(pattern) else pattern[:pattern.rfind("/", 0, cut) + 1]
-
-
 def moved_pattern(pattern, moves):
-    """Where a path pattern went, if git renamed the files under it consistently. (new_pattern, commit) or None."""
-    prefix = _literal_prefix(pattern)
+    """Where a path pattern went, if git renamed the files under it consistently. (new_pattern, commit) or None.
+    Several targets (a split) or none: None, and the entry is reported instead of moved."""
+    prefix = literal_prefix(pattern)
     if not prefix:
         return None
-    if prefix == pattern:  # a single file
-        hit = moves.get(pattern)
-        return (hit[0], hit[1]) if hit else None
+    if prefix == pattern:  # a single file, or a bare folder name
+        if pattern in moves:
+            return moves[pattern][0], moves[pattern][1]
+        hit = moved_pattern(pattern.rstrip("/") + "/**", moves)
+        return (hit[0][:-3], hit[1]) if hit else None
     targets = set()
     commit = None
-    for old, (new, c) in moves.items():
+    for old, (new, c, _) in moves.items():
         if old.startswith(prefix) and path_matches(old, [pattern]):
             rest = old[len(prefix):]
             if not new.endswith(rest):
@@ -109,33 +150,46 @@ def moved_pattern(pattern, moves):
     return targets.pop() + pattern[len(prefix):], commit
 
 
+def _stamp(when):
+    for fmt, n in (("%Y-%m-%dT%H:%M:%S", 19), ("%Y-%m-%dT%H:%M", 16)):
+        try:
+            return datetime.strptime((when or "")[:n], fmt).replace(tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            continue
+    return 0
+
+
 def follow_moves(wb, entries, moves=None):
-    """Retarget orphaned entries whose code git shows was moved to files that exist now.
-    Returns [(entry, old_paths, commit)]."""
+    """Retarget orphaned entries whose code git shows was moved, after the entry was recorded, to files that exist
+    now. Renames from before the entry say nothing about it (the path may have been reused). Returns
+    [(entry, old_paths, commit)]."""
     if not entries:
         return []
     moves = renames(wb.root) if moves is None else moves
     files = (git(wb.root, "ls-files") or "").splitlines()
     followed = []
-    for e in entries:
-        mapped = [moved_pattern(p, moves) for p in e["paths"]]
-        if not all(mapped) or not any(path_matches(f, [m[0] for m in mapped]) for f in files):
-            continue
-        old, old_text, old_why = list(e["paths"]), e["text"], e.get("why", "")
-        e["paths"] = [m[0] for m in mapped]
-        commit = mapped[0][1]
-        for before, after in zip(old, e["paths"]):  # the text names the folder too: 'legacy/ code ...'
-            a, b = _literal_prefix(before), _literal_prefix(after)
-            if a and b and a != b:
-                for field in ("text", "why"):
-                    if e.get(field):
-                        after_old = r"(?=/)" if a.endswith("/") else r"(?![\w.-]*\w)"  # folder, or whole file name
-                        e[field] = re.sub(r"(?<![\w/.-])" + re.escape(a.rstrip("/")) + after_old, b.rstrip("/"), e[field])
-        e.setdefault("history", []).append({"when": now(), "moved": {"from": old, "to": e["paths"]},
-                                            "text_before": old_text, "why_before": old_why, "commit": commit})
-        followed.append((e, old, commit))
-    if followed:
-        wb.save()
+    ids = {e["id"] for e in entries}
+    with wb.transaction():
+        for e in [x for x in wb.active() if x["id"] in ids and x.get("paths")]:
+            since = _stamp(e.get("when"))
+            later = {old: v for old, v in moves.items() if v[2] >= since}
+            mapped = [moved_pattern(p, later) for p in e["paths"]]
+            if not all(mapped) or not any(path_matches(f, [m[0] for m in mapped]) for f in files):
+                continue
+            old, old_text, old_why = list(e["paths"]), e["text"], e.get("why", "")
+            e["paths"] = [m[0] for m in mapped]
+            commit = mapped[0][1]
+            for before, after in zip(old, e["paths"]):  # the text names the folder too: 'legacy/ code ...'
+                a, b = literal_prefix(before), literal_prefix(after)
+                if a and b and a != b:
+                    for field in ("text", "why"):
+                        if e.get(field):
+                            after_old = r"(?=/)" if a.endswith("/") else r"(?![\w.-]*\w)"  # folder, or whole file
+                            e[field] = re.sub(r"(?<![\w/.-])" + re.escape(a.rstrip("/")) + after_old,
+                                              lambda m, b=b: b.rstrip("/"), e[field])
+            e.setdefault("history", []).append({"when": now(), "moved": {"from": old, "to": e["paths"]},
+                                                "text_before": old_text, "why_before": old_why, "commit": commit})
+            followed.append((e, old, commit))
     return followed
 
 
@@ -171,17 +225,33 @@ PATHLIKE = re.compile(r"^(?:\./)?[\w.-]+(?:/[\w.-]+)+/?$|^(?:\./)?[\w-]+\.(?:sh|
 
 
 def renames(root):
-    """old path -> (new path, commit, subject), newest rename first."""
+    """old path -> (new path, short commit, commit time), newest rename first; chains (a -> b -> c) resolved to
+    where the file is now. Paths are read NUL-separated, so spaces and non-ASCII names survive."""
     out = {}
-    log = git(root, "log", "-M", "--diff-filter=R", "--name-status", "--format=@@%h %s", "-n", "200") or ""
-    commit = ""
-    for line in log.splitlines():
-        if line.startswith("@@"):
-            commit = line[2:]
-        elif line.startswith("R"):
-            parts = line.split("\t")
-            if len(parts) == 3 and parts[1] not in out:
-                out[parts[1]] = (parts[2], commit)
+    log = git(root, "-c", "core.quotepath=off", "log", "-M", "--diff-filter=R", "--name-status", "-z",
+              "--format=@@%h %ct", "-n", "300") or ""
+    tokens, i, commit, stamp = log.split("\0"), 0, "", 0
+    while i < len(tokens):
+        tok = tokens[i].strip("\n")
+        if tok.startswith("@@"):
+            parts = tok[2:].split()
+            commit, stamp = parts[0], int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
+            i += 1
+        elif re.fullmatch(r"R\d*", tok) and i + 2 < len(tokens):
+            old, new = tokens[i + 1], tokens[i + 2]
+            if old not in out:
+                out[old] = (new, commit, stamp)
+            i += 3
+        else:
+            i += 1
+    for old in list(out):  # follow chains to the newest name
+        new, commit, stamp = out[old]
+        for _ in range(10):
+            nxt = out.get(new)
+            if not nxt or nxt[2] < stamp:
+                break
+            new, commit, stamp = nxt
+        out[old] = (new, commit, stamp)
     return out
 
 
@@ -201,7 +271,7 @@ def stale_references(wb):
                     continue  # exists, or never existed here (a plan, an example, a file created at run time)
                 if moved is None:
                     moved = renames(wb.root)
-                new, commit = moved.get(rel.rstrip("/"), (None, None))
+                new, commit, _ = moved.get(rel.rstrip("/"), (None, None, 0))
                 found.append({"file": str(path.relative_to(wb.root)), "line": n, "text": line.strip(),
                               "ref": token, "renamed_to": new, "commit": commit})
     return found
@@ -223,37 +293,61 @@ def unused(wb):
     return [e for e in wb.active() if e.get("paths") and e.get("when", "")[:16] <= since[:16] and e["id"] not in recent]
 
 
-def session_report(wb):
-    """Run the lifecycle and return what Claude should hear at the start of a session ('' if nothing)."""
-    notes = []
-    for e, reason in expire(wb):
-        notes.append(f"- Expired `{e['id']}` ({reason}): \"{e['text']}\" no longer applies.")
+REPORT_MAX = 5  # items per kind of finding at session start; `wb check` lists them all
+
+
+def session_report(wb, full=False):
+    """Run the lifecycle and return what Claude should hear at the start of a session ('' if nothing).
+    Findings are grouped and capped, so a large or neglected store costs a few lines, not pages."""
+    if wb.damaged:
+        return (f"[workbook] The store `.workbook/entries.json` is unreadable ({wb.damaged}). Guards keep working from "
+                f"{wb.recovered_from or 'nothing: no good copy was found, so recorded rules are NOT enforced'}; "
+                "nothing is recorded or rewritten until it is fixed. Tell the user; `wb repair` sets the file aside "
+                "and restores that copy.")
+    groups = []
+    expired = expire(wb)
+    groups.append([f"- Expired `{e['id']}` ({reason}): \"{e['text']}\" no longer applies." for e, reason in expired])
+    groups.append([f"- `{e['id']}`: {needs_review(wb.root, e)}. If the work is done, `wb forget {e['id']} --why \"...\"`."
+                   for e in wb.active() if needs_review(wb.root, e)])
     lost = orphaned(wb)
     moved = follow_moves(wb, lost)
-    for e, old, commit in moved:
-        notes.append(f"- `{e['id']}` followed its code: {', '.join(old)} -> {', '.join(e['paths'])} "
-                     f"(git: {commit}). \"{e['text']}\" now applies there.")
-    for e in [e for e in lost if e not in [m[0] for m in moved]]:
-        notes.append(f"- `{e['id']}` is scoped to {', '.join(e['paths'])}, which no longer matches any file. "
-                     f"If the code moved, re-record it with the new paths (`wb remember ... --replaces {e['id']}`); "
-                     f"if it is obsolete, `wb forget {e['id']} --why \"...\"`.")
+    groups.append([f"- `{e['id']}` followed its code: {', '.join(old)} -> {', '.join(e['paths'])} (git: {commit}). "
+                   f"\"{e['text']}\" now applies there." for e, old, commit in moved])
+    moved_ids = {m[0]["id"] for m in moved}
+    groups.append([f"- `{e['id']}` is scoped to {', '.join(e['paths'])}, which matches no file any more."
+                   for e in lost if e["id"] not in moved_ids])
+    if groups[-1]:
+        groups[-1].append("  If the code moved, re-record those with the new paths (`wb remember ... --replaces <id>`); "
+                          "if obsolete, `wb forget <id> --why \"...\"`.")
+    gone = []
     for e, ref, commit, new in gone_references(wb):
         where = f"was renamed to `{new}`" if new else f"no longer exists (last change: {commit})"
-        notes.append(f"- `{e['id']}` names `{ref}`, which {where}. Rule: "
-                     f"\"{e['text']}\". If it no longer applies, run `wb forget {e['id']} --why \"...\"`; "
-                     f"if what it names moved, re-record it with `--replaces {e['id']}`.")
-    for e in unused(wb):
+        gone.append(f"- `{e['id']}` names `{ref}`, which {where}: \"{e['text']}\". If it no longer applies, "
+                    f"`wb forget {e['id']} --why \"...\"`; if what it names moved, re-record it with `--replaces {e['id']}`.")
+    groups.append(gone)
+    idle = unused(wb)
+    for e in idle:
         wb.journal("retire-offered", id=e["id"])
-        notes.append(f"- `{e['id']}` ({', '.join(e['paths'])}) has not applied to any change in the last "
-                     f"{UNUSED_AFTER} sessions: \"{e['text']}\". If it is obsolete, ask the user whether to "
-                     f"`wb forget {e['id']}`; if it still matters, leave it.")
-    for s in stale_references(wb):
-        hint = (f" git shows it was renamed to `{s['renamed_to']}` in {s['commit']}." if s["renamed_to"]
+    groups.append([f"- `{e['id']}` ({', '.join(e['paths'])}) applied to no change in the last {UNUSED_AFTER} sessions: "
+                   f"\"{e['text']}\". Not using a rule is no evidence it is wrong; mention it to the user only if you "
+                   "see a reason it no longer holds." for e in idle])
+    stale = []
+    for st in stale_references(wb):
+        hint = (f" git shows it was renamed to `{st['renamed_to']}` in {st['commit']}." if st["renamed_to"]
                 else " It may have been moved or deleted.")
-        notes.append(f"- Stale instruction in {s['file']}:{s['line']}: `{s['ref']}` no longer exists.{hint} "
-                     f"Line: \"{s['text']}\"")
+        stale.append(f"- Stale instruction in {st['file']}:{st['line']}: `{st['ref']}` no longer exists.{hint} "
+                     f"Line: \"{st['text'][:160]}\"")
+    groups.append(stale)
+    notes = []
+    for g in groups:
+        items = [x for x in g if x.startswith("- ")]
+        if not full and len(items) > REPORT_MAX:
+            notes += items[:REPORT_MAX] + [f"- ... and {len(items) - REPORT_MAX} more like these: `wb check` lists them."]
+            notes += [x for x in g if not x.startswith("- ")]
+        else:
+            notes += g
     if not notes:
         return ""
-    return ("[workbook] Lifecycle check at session start (" + now() + "):\n" + "\n".join(notes) +
-            "\nFix stale instruction lines in place now (edit that line; don't add a new one) so they stop "
-            "misleading future sessions, and tell the user what you changed.")
+    tail = ("\nFix stale instruction lines in place now (edit that line; don't add a new one) so they stop misleading "
+            "future sessions, and tell the user what you changed." if stale else "")
+    return "[workbook] Lifecycle check at session start (" + now() + "):\n" + "\n".join(notes) + tail

@@ -54,6 +54,20 @@ def floats_in(node):
     return [n.value for n in ast.walk(node) if isinstance(n, ast.Constant) and isinstance(n.value, float)]
 
 
+def _stdlib():
+    """Standard-library module names; sys.stdlib_module_names only exists from Python 3.10 (audit E3)."""
+    names = getattr(sys, "stdlib_module_names", None)
+    if names:
+        return set(names)
+    import pkgutil
+    import sysconfig
+    lib = sysconfig.get_paths()["stdlib"]
+    return set(sys.builtin_module_names) | {m.name for m in pkgutil.iter_modules([lib, lib + "/lib-dynload"])}
+
+
+STDLIB = _stdlib()
+
+
 def third_party_imports(ctx, rel):
     t = tree(ctx, rel)
     mods = set()
@@ -62,7 +76,7 @@ def third_party_imports(ctx, rel):
             mods |= {a.name.split(".")[0] for a in n.names}
         elif isinstance(n, ast.ImportFrom) and n.module and not n.level:
             mods.add(n.module.split(".")[0])
-    return sorted(m for m in mods if m not in sys.stdlib_module_names and m != "tinyshop")
+    return sorted(m for m in mods if m not in STDLIB and m != "tinyshop")
 
 
 def py36_violations(ctx, rel):

@@ -6,8 +6,13 @@
 Rendering is regenerated from the store, never appended to, so it cannot drift or duplicate.
 Lines people wrote are never rewritten here, except one named explicitly with `wb remember --replaces`.
 """
+import hashlib
+import json
+import os
 import re
 from pathlib import Path
+
+from .core import is_glob
 
 BEGIN, END = "<!-- workbook:begin -->", "<!-- workbook:end -->"
 KIND_ORDER = {"constraint": 0, "rule": 1, "decision": 2, "command": 3, "lesson": 4}
@@ -38,6 +43,9 @@ def _sorted(entries):
     return sorted(entries, key=lambda e: (KIND_ORDER.get(e.get("kind"), 9), e.get("when", "")))
 
 
+INDEX_MAX = 8  # scopes named in the index line; the rest are counted (a store with 45 scopes stays one short line)
+
+
 def scoped_index(entries):
     """One line naming where folder rules apply, without their content: they load with their files, so a question
     like 'what are our rules?' would otherwise miss them (field trial)."""
@@ -48,8 +56,10 @@ def scoped_index(entries):
         counts[key] = (n + 1, blocked or (e.get("no_edit") and e.get("enforce") == "block"))
     if not counts:
         return []
-    parts = [f"`{k}` ({n}{', edits blocked' if b else ''})" for k, (n, b) in sorted(counts.items())]
-    return ["- Rules for some paths load when you work there; `wb list` shows them all: " + ", ".join(parts) + "."]
+    items = sorted(counts.items(), key=lambda kv: (not kv[1][1], kv[0]))  # blocked scopes first
+    parts = [f"`{k}` ({n}{', edits blocked' if b else ''})" for k, (n, b) in items[:INDEX_MAX]]
+    more = f" and {len(items) - INDEX_MAX} more" if len(items) > INDEX_MAX else ""
+    return ["- Rules for some paths load when you work there; `wb list` shows them all: " + ", ".join(parts) + more + "."]
 
 
 def block_text(entries, scoped=()):
@@ -58,50 +68,124 @@ def block_text(entries, scoped=()):
     return "\n".join([BEGIN, HEADER, *map(entry_line, _sorted(entries)), *scoped_index(scoped), END])
 
 
-def _write_if_changed(path, text):
-    if path.exists() and path.read_text() == text:
+# ---------- ownership: the plugin changes only what it can prove it wrote ----------
+
+OWNED = re.compile(r"<!-- Kept by the workbook plugin; change with `wb`\. sha:([0-9a-f]{12}) -->\n")
+
+
+def _digest(body):
+    return hashlib.sha256(body.encode()).hexdigest()[:12]
+
+
+def rule_file_text(e):
+    """A generated rule file: its marker carries a hash of the rest, so an edited copy is no longer ours."""
+    globs = []
+    for p in e["paths"]:
+        globs += [p] if is_glob(p) else [p, p.rstrip("/") + "/**"]  # a bare name: the file, or the folder's contents
+    front = "---\npaths:\n" + "\n".join(f"  - {json.dumps(g)}" for g in dict.fromkeys(globs)) + "\n---\n"
+    body = f"# Workbook rule for {', '.join(e['paths'])}\n\n{entry_line(e)}\n"
+    return front + f"<!-- Kept by the workbook plugin; change with `wb`. sha:{_digest(front + body)} -->\n" + body
+
+
+LEGACY_MARK = "<!-- Kept by the workbook plugin; change with `wb`. -->\n"  # C4 files, before the hash
+
+
+def owned(path, known=()):
+    """Is this a rule file the plugin wrote, unchanged since? (name, marker and content hash all agree; a file from
+    before the hash counts if it has the old marker and names an entry of this store)"""
+    try:
+        if path.is_symlink() or not path.is_file():
+            return False
+        text = path.read_text()
+    except OSError:
         return False
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
-    return True
+    m = OWNED.search(text)
+    if not m:
+        return LEGACY_MARK in text and path.name[len("workbook-"):-len(".md")] in known
+    return bool(m) and _digest(text[:m.start()] + text[m.end():]) == m.group(1)
+
+
+def inside(root, path):
+    """The path, with every link resolved, is inside the project, and is not itself a link."""
+    try:
+        if Path(path).is_symlink():
+            return False
+        Path(path).resolve().relative_to(Path(root).resolve())
+        return True
+    except (ValueError, OSError):
+        return False
+
+
+def find_block(text):
+    """(start, end) line indexes of the managed block: marker lines on their own, outside fenced code
+    (a fenced example of the markers is documentation, not the block)."""
+    lines, fenced, start = text.split("\n"), False, None
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if s.startswith("```") or s.startswith("~~~"):
+            fenced = not fenced
+        elif not fenced and s == BEGIN and start is None:
+            start = i
+        elif not fenced and s == END and start is not None:
+            return start, i
+    return None
 
 
 def render(wb):
-    """Bring CLAUDE.md's block and the rule files in line with the store. Returns changed paths."""
-    changed = []
+    """Bring CLAUDE.md's block and the rule files in line with the store. Returns changed paths.
+    Never runs on a damaged store (its projections are the last good state and keep working)."""
+    from .core import atomic_write
+    if getattr(wb, "damaged", ""):
+        return []
+    changed, skipped = [], []
     active = wb.active()
     claude_md = wb.root / "CLAUDE.md"
-    current = claude_md.read_text() if claude_md.exists() else ""
     block = block_text([e for e in active if not e.get("paths")], [e for e in active if e.get("paths")])
-    pattern = re.compile(r"\n*" + re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", re.S)
-    if pattern.search(current):
-        new = pattern.sub(("\n\n" + block + "\n") if block else "\n", current, count=1)
-    elif block:
-        new = (current.rstrip("\n") + "\n\n" if current.strip() else "") + block + "\n"
+    if claude_md.exists() and not inside(wb.root, claude_md):
+        skipped.append("CLAUDE.md")
     else:
-        new = current
-    if new.lstrip("\n").startswith(BEGIN):  # the block alone: no blank lines above it
-        new = new.lstrip("\n")
-    if new != current and (new.strip() or claude_md.exists()):
-        claude_md.write_text(new)
-        changed.append("CLAUDE.md")
+        current = claude_md.read_text() if claude_md.exists() else ""
+        lines = current.split("\n")
+        span = find_block(current)
+        if span:
+            a, b = span
+            while a > 0 and not lines[a - 1].strip():
+                a -= 1
+            before, after = lines[:a], lines[b + 1:]
+            if block:
+                new = "\n".join(before + ([""] if before else []) + [block] + after)
+            else:
+                new = "\n".join(before + after)
+        elif block:
+            new = (current.rstrip("\n") + "\n\n" if current.strip() else "") + block + "\n"
+        else:
+            new = current
+        if new != current and (new.strip() or claude_md.exists()):
+            atomic_write(claude_md, new if new.endswith("\n") or not new else new + "\n")
+            changed.append("CLAUDE.md")
 
     rules_dir = wb.root / ".claude" / "rules"
-    wanted = {}
-    for e in active:
-        if e.get("paths"):
-            globs = "\n".join(f'  - "{p}"' for p in e["paths"])
-            wanted[f"workbook-{e['id']}.md"] = (
-                f"---\npaths:\n{globs}\n---\n<!-- Kept by the workbook plugin; change with `wb`. -->\n"
-                f"# Workbook rule for {', '.join(e['paths'])}\n\n{entry_line(e)}\n")
+    wanted = {f"workbook-{e['id']}.md": rule_file_text(e) for e in active if e.get("paths")}
+    if any((p.exists() or p.is_symlink()) and not inside(wb.root, p) for p in (wb.root / ".claude", rules_dir)):
+        wb.journal("render-skipped", path=".claude/rules", reason="a link leads outside the project")
+        return changed
+    known = {e["id"] for e in wb.entries}
     if rules_dir.is_dir():
         for old in rules_dir.glob("workbook-*.md"):
-            if old.name not in wanted:
+            if old.name not in wanted and owned(old, known):
                 old.unlink()
                 changed.append(str(old.relative_to(wb.root)))
     for name, text in wanted.items():
-        if _write_if_changed(rules_dir / name, text):
-            changed.append(f".claude/rules/{name}")
+        path = rules_dir / name
+        if path.exists() and path.read_text() == text:
+            continue
+        if path.exists() and not owned(path, known):
+            skipped.append(f".claude/rules/{name}")  # someone edited it, or it is theirs: leave it
+            continue
+        atomic_write(path, text)
+        changed.append(f".claude/rules/{name}")
+    if skipped:
+        wb.journal("render-skipped", paths=skipped)
     return changed
 
 
@@ -135,17 +219,39 @@ def imports(path, root, depth=0, seen=None):
     return out
 
 
+def _generated(path):
+    try:
+        return path.name.startswith("workbook-") and "<!-- Kept by the workbook plugin" in path.read_text(errors="ignore")
+    except OSError:
+        return False
+
+
 def instruction_files(root):
+    """CLAUDE.md files (the root one, CLAUDE.local.md, .claude/CLAUDE.md and ones in sub-folders), human rule files
+    and what they import. Links leading outside the project are skipped."""
     root = Path(root)
     files = [root / n for n in ("CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md")]
+    files += nested_claude_md(root)
     rules = root / ".claude" / "rules"
     if rules.is_dir():
-        files += sorted(p for p in rules.rglob("*.md") if not p.name.startswith("workbook-"))
-    files = [p for p in files if p.is_file()]
+        files += sorted(p for p in rules.rglob("*.md") if not _generated(p))
+    files = [p for p in files if p.is_file() and inside(root, p)]
     seen = {p.resolve() for p in files}
     for p in list(files):
         files += [Path(root) / t.relative_to(root.resolve()) for t in imports(p, root, seen=seen)]
     return files
+
+
+def nested_claude_md(root, depth=3):
+    """CLAUDE.md files in sub-folders (Claude Code loads them when it works there): instructions too."""
+    from .scrub import SKIP_DIRS
+    out, root = [], str(root)
+    for here, dirs, files in os.walk(root):
+        level = here[len(root):].count(os.sep)
+        dirs[:] = [] if level >= depth else sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
+        if here != root and "CLAUDE.md" in files:
+            out.append(Path(here) / "CLAUDE.md")
+    return out
 
 
 def human_lines(path):
@@ -179,11 +285,16 @@ def human_lines(path):
     return out
 
 
+def line_digest(text):
+    return hashlib.sha256(text.strip().encode()).hexdigest()[:4]
+
+
 def remove_line(path, line_no, expected):
     """Delete one line a person wrote, only if it still says what we expect."""
+    from .core import atomic_write
     lines = path.read_text().splitlines(keepends=True)
     if 0 < line_no <= len(lines) and lines[line_no - 1].strip() == expected.strip():
         del lines[line_no - 1]
-        path.write_text("".join(lines))
+        atomic_write(path, "".join(lines))
         return True
     return False

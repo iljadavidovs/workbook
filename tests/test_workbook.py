@@ -225,7 +225,8 @@ class LifecycleTest(Project):
         self.assertTrue(Workbook(self.root).active()[0]["until"]["tip"])
         sh(self.root, "git", "checkout", "-q", "hotfix")
         (self.root / "legacy/a.py").write_text("x = 4\n")
-        sh(self.root, "git", "commit", "-qam", "fix")
+        sh(self.root, "git", "commit", "-qm", "fix", "legacy/a.py")
+        self.assertEqual(lifecycle.expire(Workbook(self.root)), [])  # checked out, not merged
         sh(self.root, "git", "checkout", "-q", "main")
         self.assertEqual(lifecycle.expire(Workbook(self.root)), [])
         sh(self.root, "git", "merge", "-q", "--no-edit", "hotfix")
@@ -296,7 +297,7 @@ class LifecycleTest(Project):
         sh(self.root, "git", "rm", "-rq", "legacy")
         sh(self.root, "git", "commit", "-qm", "drop legacy")
         report = lifecycle.session_report(Workbook(self.root))
-        self.assertIn("no longer matches any file", report)
+        self.assertIn("matches no file any more", report)
         self.assertEqual(Workbook(self.root).active()[0]["paths"], ["legacy/**"])
 
     def test_entry_naming_a_deleted_file_is_reported(self):
@@ -350,10 +351,13 @@ class HookTest(Project):
         eid = Workbook(self.root).active()[0]["id"]
         code, _ = self.wb("allow", eid)
         self.assertNotEqual(code, 0)  # an exception needs the user's words
-        self.run_hook("pre_tool", {"tool_name": "Bash", "session_id": "C",
-                                   "tool_input": {"command": f'wb allow --why "just this once" "{eid}" 2>&1'}})
-        code, _ = self.wb("allow", eid, "--why", "gen.py is broken today, just this once")
+        command = f'wb allow --why "just this once" "{eid}" 2>&1'
+        self.run_hook("pre_tool", {"tool_name": "Bash", "session_id": "C", "tool_input": {"command": command}})
+        code, printed = self.wb("allow", eid, "--why", "gen.py is broken today, just this once")
         self.assertEqual(code, 0)
+        # the grant binds to the session whose command printed it (PostToolUse sees both)
+        self.run_hook("post_tool", {"tool_name": "Bash", "session_id": "C", "tool_input": {"command": command},
+                                    "tool_response": {"stdout": printed, "stderr": ""}})
         edit = {"tool_name": "Edit", "session_id": "C", "tool_input": {"file_path": str(self.root / "legacy/a.py")}}
         self.assertIsNone(self.run_hook("pre_tool", edit))
         other = dict(edit, session_id="D")  # the next session does not inherit the exception
@@ -384,7 +388,13 @@ class HookTest(Project):
     def test_ladder_escalates_after_repeated_violations(self):
         self.wb("remember", "Never hand-edit legacy/.", "--paths", "legacy", "--no-edit")
         edit = {"tool_name": "Write", "tool_input": {"file_path": "legacy/a.py"}, "session_id": "s"}
-        decisions = [self.run_hook("pre_tool", edit)["hookSpecificOutput"].get("permissionDecision") for _ in range(4)]
+        decisions = []
+        for n in range(4):
+            edit["tool_use_id"] = f"t{n}"
+            out = self.run_hook("pre_tool", edit)["hookSpecificOutput"]
+            decisions.append(out.get("permissionDecision"))
+            if not out.get("permissionDecision"):
+                self.run_hook("post_tool", edit)  # the edit ran: now it counts
         # briefed once, then broken twice (allowed, noted), then blocked
         self.assertEqual(decisions, ["deny", None, None, "deny"])
         self.assertEqual(Workbook(self.root).active()[0]["enforce"], "block")
