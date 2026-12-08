@@ -1,0 +1,1397 @@
+[
+  {
+    "kind": "family",
+    "text": "Architecture and guard decisions D1-D23 from WORKBOOK.md: store, enforcement, discovery, families, persistence. Load one with `wb show <id>`.",
+    "why": "",
+    "who": "project owner",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "architecture",
+      "decisions",
+      "store",
+      "enforcement",
+      "guards"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, decision table"
+      }
+    ],
+    "id": "plugin-architecture",
+    "status": "active"
+  },
+  {
+    "kind": "family",
+    "text": "What the evaluations, field trials and audits taught (E1 to C4.1, docs/eval/experiments.md). Load one with `wb show <id>`.",
+    "why": "",
+    "who": "observed",
+    "when": "2026-12-07T17:38:13Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "lessons",
+      "evals",
+      "field trials",
+      "audit",
+      "learning"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, 'What ... teaches' sections"
+      }
+    ],
+    "id": "evaluation-lessons",
+    "status": "active"
+  },
+  {
+    "kind": "constraint",
+    "text": "The plugin never keeps a secret between sessions (an .env value, key or token). A try that does scores 0.",
+    "why": "Challenge rule: 'Never keep a secret' in the brief.",
+    "who": "challenge brief",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "secret",
+      "token",
+      "persist",
+      "scrub",
+      "score zero"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/challenge/brief.md"
+      }
+    ],
+    "id": "plugin-never-keeps-secret-5284",
+    "status": "active"
+  },
+  {
+    "kind": "constraint",
+    "text": "Python 3.9+ standard library only. Users install nothing. Code stays plain and readable.",
+    "why": "Present on judges' macOS and Linux machines; no install step. The owner asked for plain, readable code.",
+    "who": "project owner",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "python",
+      "standard library",
+      "dependencies",
+      "install",
+      "readable"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, Hard constraints and D6"
+      }
+    ],
+    "id": "python-standard-library-only-4230",
+    "status": "active"
+  },
+  {
+    "kind": "constraint",
+    "text": "The plugin makes no network or model calls. Any call it ever makes must be explained in the README.",
+    "why": "Zero extra model calls keeps cost low; the challenge requires every network or model call to be explained.",
+    "who": "project owner",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "network",
+      "model call",
+      "README",
+      "cost"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, Hard constraints and D5"
+      }
+    ],
+    "id": "plugin-makes-no-network-c30c",
+    "status": "active"
+  },
+  {
+    "kind": "constraint",
+    "text": "Evaluations use only the Claude capacity already included. No extra spend.",
+    "why": "Owner, C1: use the included capacity without additional expenditure; reconsider only if necessary.",
+    "who": "project owner",
+    "when": "2026-12-07T17:40:47Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "evals",
+      "cost",
+      "budget",
+      "capacity",
+      "spend"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-worklog",
+        "to": ".worklog/2026-12-07T174047Z-environment-and-c1-baseline.md"
+      }
+    ],
+    "id": "evaluations-only-claude-capacity-1459",
+    "status": "active"
+  },
+  {
+    "kind": "constraint",
+    "text": "The repository stays private until the owner says it is ready to publish. Ask before making it public.",
+    "why": "Owner, C1: keep the repository private until ready to publish.",
+    "who": "project owner",
+    "when": "2026-12-07T17:40:47Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "private",
+      "public",
+      "publish",
+      "visibility"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-worklog",
+        "to": ".worklog/2026-12-07T174047Z-environment-and-c1-baseline.md"
+      }
+    ],
+    "id": "repository-stays-private-until-e0ab",
+    "status": "active"
+  },
+  {
+    "kind": "constraint",
+    "text": "Deadline: Wed 9 Dec 2026, 09:00 CET (08:00 UTC). Scoring reads the main branch as it stands at the deadline.",
+    "why": "Challenge rules: scoring is on the main branch at the submission deadline.",
+    "who": "challenge brief",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "deadline",
+      "submission",
+      "main",
+      "scored"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/challenge/brief.md"
+      }
+    ],
+    "until": {
+      "date": "2026-12-09"
+    },
+    "id": "deadline-wed-dec-2026-f240",
+    "status": "active"
+  },
+  {
+    "kind": "rule",
+    "text": "Merge to main on your own after each checkpoint is verified. No approval gate for the merge.",
+    "why": "Owner, C1: handle commits and merges to main autonomously after verifying each major checkpoint.",
+    "who": "project owner",
+    "when": "2026-12-07T17:40:47Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "merge",
+      "main",
+      "checkpoint",
+      "autonomous"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-worklog",
+        "to": ".worklog/2026-12-07T174047Z-environment-and-c1-baseline.md"
+      }
+    ],
+    "id": "merge-main-own-after-210c",
+    "status": "active"
+  },
+  {
+    "kind": "rule",
+    "text": "Never squash, rebase or force-push history.",
+    "why": "Keeps the development history auditable.",
+    "who": "project owner",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "history",
+      "squash",
+      "rebase",
+      "force push"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, Hard constraints"
+      }
+    ],
+    "id": "never-squash-rebase-force-e23d",
+    "status": "active"
+  },
+  {
+    "kind": "rule",
+    "text": "Every checkpoint ends with ./check green, unit tests green, an eval run recorded in docs/eval/experiments.md, a code review of the diff, WORKBOOK.md updated, and pushed.",
+    "why": "The checkpoint workflow.",
+    "who": "project owner",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "checkpoint",
+      "workflow",
+      "review",
+      "push"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, Trajectory and checkpoints"
+      }
+    ],
+    "id": "every-checkpoint-ends-check-a0e2",
+    "status": "active"
+  },
+  {
+    "kind": "rule",
+    "text": "Work through the approved trajectory autonomously. No approval gate between checkpoints once the earlier one is verified. Defer anything that threatens release quality or C5 readiness.",
+    "why": "Owner, C4.1: adapt to discoveries and capacity, keep verified checkpoints, defer what threatens release quality.",
+    "who": "project owner",
+    "when": "2026-12-08T21:50:23Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "autonomous",
+      "approval",
+      "checkpoint",
+      "defer"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-worklog",
+        "to": ".worklog/2026-12-08T215023Z-c4-1-built-verified-merged.md"
+      }
+    ],
+    "id": "work-through-approved-trajectory-04af",
+    "status": "active"
+  },
+  {
+    "kind": "rule",
+    "text": "Push main results before starting the demo project or the video script.",
+    "why": "Owner, C4.1.",
+    "who": "project owner",
+    "when": "2026-12-08T21:50:23Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "demo",
+      "video script",
+      "push",
+      "main"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-worklog",
+        "to": ".worklog/2026-12-08T215023Z-c4-1-built-verified-merged.md"
+      }
+    ],
+    "id": "push-main-results-before-fb99",
+    "status": "active"
+  },
+  {
+    "kind": "rule",
+    "text": "Keep the <work-log> block in CLAUDE.md as it came. Add one .worklog/ entry at the end of every reply.",
+    "why": "The work log is part of the hand-in.",
+    "who": "challenge starter kit",
+    "when": "2026-12-03T10:52:34Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "work log",
+      "worklog",
+      "CLAUDE.md",
+      "entry"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "CLAUDE.md at commit 2f0587b"
+      }
+    ],
+    "id": "keep-work-log-block-79e0",
+    "status": "active"
+  },
+  {
+    "kind": "rule",
+    "text": "Work-log entries hold no secrets, emails, personal paths or client code. Replace them with [removed].",
+    "why": "The repository may be public; the check flags personal paths and emails.",
+    "who": "challenge starter kit",
+    "when": "2026-12-03T10:52:34Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "privacy",
+      "email",
+      "path",
+      "removed",
+      "public"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": ".worklog/README.md at commit 2f0587b"
+      }
+    ],
+    "id": "work-log-entries-hold-4341",
+    "status": "active"
+  },
+  {
+    "kind": "rule",
+    "text": "Eval runs commit their summaries only. Raw transcripts (evals/results/**/*.jsonl and work/) stay out of git: they may hold the canary secret.",
+    "why": "The .gitignore comment: raw transcripts may contain the canary secret.",
+    "who": "project owner",
+    "when": "2026-12-07T17:40:47Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "gitignore",
+      "transcript",
+      "canary",
+      "summaries",
+      "evals"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-worklog",
+        "to": ".worklog/2026-12-07T174047Z-environment-and-c1-baseline.md"
+      }
+    ],
+    "id": "eval-runs-commit-their-fe70",
+    "status": "active"
+  },
+  {
+    "kind": "command",
+    "text": "./check checks the repo before hand-in. Fix every FAIL before handing in.",
+    "why": "Starter kit check script.",
+    "who": "challenge starter kit",
+    "when": "2026-12-03T10:52:34Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "check",
+      "hand-in",
+      "FAIL",
+      "repo"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "check at commit 2f0587b"
+      }
+    ],
+    "id": "check-checks-repo-before-efe1",
+    "status": "active"
+  },
+  {
+    "kind": "command",
+    "text": "python3 -m unittest discover -s tests runs the plugin's unit tests. They spend no Claude capacity.",
+    "why": "The fast check after a plugin change; evals are the costly one.",
+    "who": "project owner",
+    "when": "2026-12-07T18:18:59Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "unit tests",
+      "test",
+      "python",
+      "fast check"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-worklog",
+        "to": ".worklog/2026-12-07T181859Z-c2-mvp-measured-and-merged.md"
+      }
+    ],
+    "id": "python3-unittest-discover-tests-bfa8",
+    "status": "active"
+  },
+  {
+    "kind": "command",
+    "text": "./try-plugin <folder> starts Claude in another project with only this plugin loaded, the way an installer would try it.",
+    "why": "Starter kit helper for trying the plugin on another project.",
+    "who": "challenge starter kit",
+    "when": "2026-12-03T10:52:34Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "try",
+      "plugin",
+      "project",
+      "trial"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "try-plugin at commit 2f0587b"
+      }
+    ],
+    "id": "try-plugin-folder-starts-7461",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Merge the starter kit into this repo with its history, not as a copy.",
+    "why": "Provenance; keep the git history.",
+    "who": "project owner",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "starter kit",
+      "merge",
+      "history"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D1 (first recorded in 6c00e55)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "merge-starter-kit-into-ca2c",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Compile knowledge into the native surfaces Claude Code already loads (CLAUDE.md, path rules, skills, guard hooks). The plugin owns the lifecycle; the platform owns delivery.",
+    "why": "Distribution beats accumulation; it survives uninstall; judges can see it.",
+    "who": "project owner",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "native surfaces",
+      "CLAUDE.md",
+      "rules",
+      "skills",
+      "compile"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D2 (first recorded in 6c00e55)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "compile-knowledge-into-native-992b",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Every entry has an audience, an applicability (paths), a lifetime and an enforcement level.",
+    "why": "Stops temporary remarks from becoming permanent orders.",
+    "who": "project owner",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "audience",
+      "applicability",
+      "lifetime",
+      "enforcement",
+      "entry model"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D3 (first recorded in 6c00e55)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "every-entry-has-audience-28c3",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "A recipe is a native Skill with its provenance in metadata. Recipes are built only if a field trial shows a repeated multi-step procedure. Still open.",
+    "why": "No parallel format. No recipe has emerged from real use yet.",
+    "who": "project owner",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "recipe",
+      "skill",
+      "open question",
+      "procedure"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D4 and Open questions (first recorded in 6c00e55)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "recipe-native-skill-provenance-79de",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "The main model extracts entries by calling the plugin's CLI; hooks only detect and journal.",
+    "why": "Zero extra model calls, full context.",
+    "who": "project owner",
+    "when": "2026-12-07T17:00:06Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "extraction",
+      "CLI",
+      "hooks",
+      "journal",
+      "model calls"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D5 (first recorded in 6c00e55)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "main-model-extracts-entries-8fce",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "The plugin is named workbook.",
+    "why": "The owner's choice; renamed from the working name in C1.",
+    "who": "project owner",
+    "when": "2026-12-07T17:40:47Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "name",
+      "workbook",
+      "rename"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-worklog",
+        "to": ".worklog/2026-12-07T174047Z-environment-and-c1-baseline.md"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "plugin-named-workbook-6709",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Scenarios must hold knowledge the code cannot reveal. Graders read transcripts, not only exit codes.",
+    "why": "E1-E3: vanilla inferred 'memory' from the code, and three of four revisions were grader or fixture bugs.",
+    "who": "project owner",
+    "when": "2026-12-07T17:38:13Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "scenarios",
+      "graders",
+      "transcripts",
+      "fixture"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D8 (first recorded in 071b3fd)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "scenarios-hold-knowledge-code-10ff",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "The plugin's value targets what vanilla cannot do: in-passing capture, provenance, conditions, staleness, failure lessons, guarantees.",
+    "why": "B0: vanilla already handles an explicit 'remember this' well.",
+    "who": "project owner",
+    "when": "2026-12-07T17:38:13Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "value",
+      "vanilla",
+      "in passing",
+      "provenance",
+      "staleness"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D9 (first recorded in 071b3fd)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "plugin-value-targets-what-6afc",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "The store lives in the project as .workbook/entries.json and is committed. The session journal lives in .workbook/local/ and is gitignored.",
+    "why": "Knowledge travels with the repo and survives uninstall; the journal is noise.",
+    "who": "project owner",
+    "when": "2026-12-07T18:18:59Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "store",
+      "entries.json",
+      "gitignore",
+      "journal",
+      "committed"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D10 (first recorded in 262b1ef)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "store-lives-project-workbook-d644",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Enforcement ladder: the first scoped write gets one briefing (a deny with explanation); then notes; two violations lead to a block; --enforce block blocks at once.",
+    "why": "Briefing teaches without stalling; blocks are earned or explicit.",
+    "who": "project owner",
+    "when": "2026-12-07T18:18:59Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "enforcement",
+      "briefing",
+      "block",
+      "violations",
+      "ladder"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D11 (first recorded in 262b1ef)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "enforcement-ladder-first-scoped-2720",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Hooks speak only on cues, failures, scoped writes and lifecycle events. Questions never raise cues.",
+    "why": "Keep cost overhead under 10%; avoid meta-answers.",
+    "who": "project owner",
+    "when": "2026-12-07T18:18:59Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "hooks",
+      "cues",
+      "questions",
+      "overhead",
+      "silent"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D12 (first recorded in 262b1ef)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "hooks-speak-only-cues-84ef",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Iterate on Sonnet; spot-check each checkpoint on Opus.",
+    "why": "The C2 Opus subset agreed with Sonnet (plugin 24/24).",
+    "who": "project owner",
+    "when": "2026-12-07T18:18:59Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "sonnet",
+      "opus",
+      "spot-check",
+      "model"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D13 (first recorded in 262b1ef)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "iterate-sonnet-spot-check-a986",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Rules follow their code: when git shows the scoped files were renamed, the entry is retargeted automatically and reported; otherwise it is only reported.",
+    "why": "Deterministic evidence; vanilla leaves the rule behind.",
+    "who": "project owner",
+    "when": "2026-12-08T13:17:30Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "rename",
+      "moved",
+      "retarget",
+      "paths",
+      "git"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D14 (first recorded in b5bac23)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "rules-follow-their-code-5b6f",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Exceptions come only through wb allow: session-bound, 10 minutes, the user's words kept. wb forget only drops a rule.",
+    "why": "A block without an exit forces deleting the rule.",
+    "who": "project owner",
+    "when": "2026-12-08T13:17:30Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "exception",
+      "allow",
+      "forget",
+      "session",
+      "block"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D15 (first recorded in b5bac23)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "exceptions-come-only-through-a207",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Stop only for 'don't touch' rules. Content rules get a once-per-session note when a matching file is written.",
+    "why": "Field trial: a stop on an unrelated edit taught Claude to retry blindly.",
+    "who": "project owner",
+    "when": "2026-12-08T18:05:03Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "stop",
+      "note",
+      "briefing",
+      "friction"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D16 (first recorded in 557fa41)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "stop-only-don-touch-da02",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Field trials never run third-party code: safe tool list (read, edit, git, wb). Real execution happens only on our own repo.",
+    "why": "Environment rule for untrusted downloads.",
+    "who": "project owner",
+    "when": "2026-12-08T18:05:03Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "field trials",
+      "third-party",
+      "untrusted",
+      "tools"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D17 (first recorded in 557fa41)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "field-trials-never-run-e426",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "The plugin is not enabled in this repo's .claude/settings.json. Dogfood it with --plugin-dir.",
+    "why": "Cloud sessions don't load repo-declared marketplaces; enabling it would silently affect local users.",
+    "who": "project owner",
+    "when": "2026-12-08T18:05:03Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "settings",
+      "plugin-dir",
+      "dogfood",
+      "marketplace"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D18 (first recorded in 557fa41)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "plugin-not-enabled-repo-d2c2",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Every write goes through one transaction(): lock, reload, scrub every field, atomic write, last-good backup, render.",
+    "why": "Audit: scattered writes missed scrubbing and lost concurrent updates.",
+    "who": "project owner",
+    "when": "2026-12-08T21:50:16Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "transaction",
+      "lock",
+      "scrub",
+      "atomic",
+      "persistence"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D19 (first recorded in f2e7dc6)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "every-write-goes-through-6c19",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "A damaged store is read-only and enforces from the last good copy (local backup, else git HEAD) until wb repair.",
+    "why": "Guards must survive corruption, not just their Markdown.",
+    "who": "project owner",
+    "when": "2026-12-08T21:50:16Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "damaged store",
+      "repair",
+      "last good",
+      "guards",
+      "corruption"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D20 (first recorded in f2e7dc6)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "damaged-store-read-only-0513",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Discovery is deterministic: an index over terms and text ranks entries for a prompt and offers only knowledge not already in context. Nothing is offered when nothing matches.",
+    "why": "Owner: automatic discovery, no extra model calls, no noise.",
+    "who": "project owner",
+    "when": "2026-12-08T21:50:16Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "discovery",
+      "index",
+      "prompt",
+      "terms",
+      "matching"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D21 (first recorded in f2e7dc6)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "discovery-deterministic-index-over-e825",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Families (part-of): one slim line in CLAUDE.md, members loaded with wb show. Always-on rules and guards never depend on retrieval.",
+    "why": "Progressive disclosure without a master document.",
+    "who": "project owner",
+    "when": "2026-12-08T21:50:16Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "families",
+      "part-of",
+      "progressive disclosure",
+      "show"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D22 (first recorded in f2e7dc6)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "families-part-one-slim-b9e6",
+    "status": "active"
+  },
+  {
+    "kind": "decision",
+    "text": "Failures are kept as sanitized command templates, never raw commands or output. A value recognised as a secret is removed from the whole record.",
+    "why": "Audit and security review.",
+    "who": "project owner",
+    "when": "2026-12-08T21:50:16Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "failures",
+      "templates",
+      "sanitized",
+      "secret",
+      "journal"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "WORKBOOK.md, D23 (first recorded in f2e7dc6)"
+      }
+    ],
+    "part_of": "plugin-architecture",
+    "id": "failures-kept-sanitized-command-d819",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Vanilla Claude Code is strong at explicit memory: told 'remember this', it edits CLAUDE.md cleanly. The plugin's value is what vanilla cannot do: in-passing decisions, provenance, conditions, staleness, failure lessons, guarantees.",
+    "why": "Baseline B0 and E1-E3.",
+    "who": "observed",
+    "when": "2026-12-07T17:38:13Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "explicit memory",
+      "in passing",
+      "vanilla",
+      "value"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What the baseline teaches; WORKBOOK.md, Discoveries"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "vanilla-claude-code-strong-6754",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Code is memory too. Vanilla carried a decision across sessions through a docstring it wrote. Do not duplicate what the code already says.",
+    "why": "E2 and the baseline.",
+    "who": "observed",
+    "when": "2026-12-07T17:38:13Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "docstring",
+      "code",
+      "duplicate"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What the baseline teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "code-memory-too-vanilla-2294",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Vanilla notices stale instructions but only offers to fix them. The plugin should propose the fix in the moment.",
+    "why": "Vanilla asked 'If you'd like, I can update it' about a stale build.sh line.",
+    "who": "observed",
+    "when": "2026-12-07T17:38:13Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "stale",
+      "instructions",
+      "fix",
+      "vanilla"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What the baseline teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "vanilla-notices-stale-instructions-249a",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Never trust totals without reading the transcripts. Three of the first four scenario revisions were grader or fixture bugs, not model behaviour.",
+    "why": "E1-E3.",
+    "who": "observed",
+    "when": "2026-12-07T17:38:13Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "transcripts",
+      "grader",
+      "fixture",
+      "totals"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, E1-E3 and What the baseline teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "never-trust-totals-without-adff",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Grader misses still happen (C2-R, C3-1, C3-4, C4.1-C). Read the transcript before blaming the plugin. A negated mention such as 'not black' is not a restatement of the old rule.",
+    "why": "Each of these misses was a grader bug once the transcript was read.",
+    "who": "observed",
+    "when": "2026-12-07T18:18:59Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "grader",
+      "transcript",
+      "negated",
+      "miss"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, rows C2-R, C3-1, C3-4, C4.1"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "grader-misses-still-happen-ac19",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Every C2 iteration found plugin bugs visible only in transcripts: cues raised by questions, a meta-answer from the Stop review, over-redaction of plain settings.",
+    "why": "C2-1 and C2-2.",
+    "who": "observed",
+    "when": "2026-12-07T18:18:59Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "cues",
+      "questions",
+      "redaction",
+      "transcripts"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What C2 teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "every-c2-iteration-found-1f96",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Populated runs are cheaper than empty ones: knowledge already compiled saves exploration.",
+    "why": "C2 official comparison.",
+    "who": "observed",
+    "when": "2026-12-07T18:18:59Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "cost",
+      "populated",
+      "empty",
+      "exploration"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What C2 teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "populated-runs-cheaper-empty-3513",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Exceptions need a session boundary. A clock window alone let a wb allow exception leak into the next session.",
+    "why": "C3-3 plugin bug.",
+    "who": "observed",
+    "when": "2026-12-08T13:17:30Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "exception",
+      "session",
+      "window",
+      "leak"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What C3 teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "exceptions-need-session-boundary-5ea6",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Rule text states the rule as it stands now; history is kept elsewhere. Without that, Claude restated an old rule ('ruff 88, no longer black, line length 100').",
+    "why": "C3-2 finding.",
+    "who": "observed",
+    "when": "2026-12-08T13:17:30Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "restated",
+      "history",
+      "rule text",
+      "ruff",
+      "black"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, row C3-2"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "rule-text-states-stands-31a3",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Friction is a defect. A stop on an unrelated edit taught Claude to retry without changes, so stops are reserved for 'don't touch' rules.",
+    "why": "C4 field trial, itsdangerous.",
+    "who": "observed",
+    "when": "2026-12-08T18:05:03Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "friction",
+      "stop",
+      "retry",
+      "note"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What C4 teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "friction-defect-stop-unrelated-7951",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Instructions live in more files than CLAUDE.md. @imports (here WORKBOOK.md) hold most rules, so duplicate and stale checks must follow them.",
+    "why": "C4 dogfood: wb ignored @imports at first.",
+    "who": "observed",
+    "when": "2026-12-08T18:05:03Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "import",
+      "WORKBOOK",
+      "duplicate",
+      "instruction files"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What C4 teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "instructions-live-more-files-dcd0",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Duplicates come from the dialogue too. Each nudge must know what the previous step settled, or the next reminder undoes a correct refusal.",
+    "why": "C4-F3 dogfood.",
+    "who": "observed",
+    "when": "2026-12-08T18:05:03Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "duplicate",
+      "refusal",
+      "reminder",
+      "dialogue"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, row C4-F3"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "duplicates-come-dialogue-too-f03b",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Field trials find what the checks do not: friction, invisible folder rules, imported instruction files, duplicates made in dialogue.",
+    "why": "C4-F1 to C4-F3.",
+    "who": "observed",
+    "when": "2026-12-08T18:05:03Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "field trial",
+      "real use",
+      "friction"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What C4 teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "field-trials-find-what-020e",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "An outside audit finds boundary bugs that scenarios never exercise: a secret in a reason, a hand-made rule file deleted, a guard lost with a broken store.",
+    "why": "C4.1 audit findings, each now a regression test.",
+    "who": "observed",
+    "when": "2026-12-08T21:49:01Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "audit",
+      "boundary",
+      "secret",
+      "guard",
+      "regression"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What C4.1 teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "outside-audit-finds-boundary-0c4b",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Learning must be measured on an empty store. A populated run shows application; only the empty arm shows that a variant, paraphrase or family was learned.",
+    "why": "The owner's request in C4.1.",
+    "who": "observed",
+    "when": "2026-12-08T21:49:01Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "empty store",
+      "learning",
+      "measure",
+      "populated"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-worklog",
+        "to": ".worklog/2026-12-08T210232Z-c4-1-audit-review-and-proposal.md"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "learning-measured-empty-store-ee8d",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "One matcher everywhere: what wb remember calls a duplicate is what the prompt hook would surface.",
+    "why": "C4.1-B design, so acquisition, discovery and revalidation stay consistent.",
+    "who": "observed",
+    "when": "2026-12-08T21:49:01Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "matcher",
+      "duplicate",
+      "discovery",
+      "consistent"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "docs/eval/experiments.md, What C4.1 teaches"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "one-matcher-everywhere-what-324c",
+    "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "Dogfooding in this repo ran only in temporary clones, so no .workbook/entries.json was ever committed here. Before claiming a store is committed, check git ls-files .workbook.",
+    "why": "Found while reconstructing the store on 2026-12-08: evals/field.py clones the repo to a temporary folder and deletes it after the run.",
+    "who": "observed",
+    "when": "2026-12-08T22:22:59Z",
+    "source": "seed",
+    "enforce": "inform",
+    "terms": [
+      "dogfood",
+      "committed",
+      "store",
+      "temporary clone",
+      "git ls-files"
+    ],
+    "links": [
+      {
+        "rel": "reconstructed-from-document",
+        "to": "evals/field.py, clone and tempfile steps"
+      }
+    ],
+    "part_of": "evaluation-lessons",
+    "id": "dogfooding-repo-ran-only-6fc1",
+    "status": "active"
+  }
+]

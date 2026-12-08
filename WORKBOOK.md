@@ -14,6 +14,7 @@ Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen projec
 - **C4.1 done** (external audit + learning): one persistence boundary (`transaction()`), damaged-store recovery that keeps guards working, ownership hashes, destination-only guards, execution-time violation counting, sanitized failure templates; terms + relevance index with prompt discovery, families (`part-of`) for progressive disclosure, evidence links, Skill. Security review: 2 fixes (secret echoed in error output; unsafe ids from a committed store). 99 unit tests.
 - **Official C4.1 (Sonnet, 18 scenarios): Vanilla 79/102 → Empty 101/102 (one grader miss, fixed) / Populated 103/103.** Opus empty subset 37/37. → `docs/eval/experiments.md`
 - README rewritten for hand-in. Next: demo project + video script (C5).
+- **Store repair (2026-12-08):** `.workbook/entries.json` had never been committed on any branch; the C4 dogfood ran only in temporary clones. Reconstructed with `wb seed` from the worklogs and docs: 58 entries, each with a `reconstructed-from-worklog` or `reconstructed-from-document` link. None was captured by Workbook in a session. The field-trial store snapshots are scripted and not part of it. Sessions have not yet written to the store, so the plugin does not manage this Workbook yet.
 
 ## Hard constraints
 
@@ -37,7 +38,7 @@ Hackathon "Never say it twice" (Proxify): scored on six jobs on an unseen projec
 | D7 | Plugin name `workbook`. | User's choice. | done |
 | D8 | Scenarios must hold knowledge the code can't reveal; graders read transcripts, not only exit codes. | E1–E3: vanilla inferred "memory" from code; 3 of 4 revisions were grader/fixture bugs. | done |
 | D9 | Plugin value targets what vanilla can't do: in-passing capture, provenance, conditions, staleness, failure lessons, guarantees. | B0: vanilla already handles explicit "remember this" well. | agreed |
-| D10 | Store lives in the project (`.workbook/entries.json`, committed); session journal in `.workbook/local/` (gitignored). | Knowledge travels with the repo and survives uninstall; journal is noise. | done |
+| D10 | Store lives in the project (`.workbook/entries.json`, committed); session journal in `.workbook/local/` (gitignored). | Knowledge travels with the repo and survives uninstall; journal is noise. | done (committed 2026-12-08; before that the file never existed in git) |
 | D11 | Enforcement ladder: first scoped write → one briefing (deny with explanation); then notes; 2 violations → block; `--enforce block` blocks at once. | Briefing teaches without stalling; blocks are earned or explicit. | done |
 | D12 | Hooks speak only on cues, failures, scoped writes and lifecycle events; questions never raise cues. | Keep cost overhead <10%; avoid meta-answers. | done |
 | D13 | Iterate on Sonnet; Opus spot-check per checkpoint. | C2 Opus subset agrees with Sonnet (plugin 24/24). | done |
@@ -79,6 +80,7 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 - Learning must be measured on an empty store; populated runs only show application.
 - Real use found what 70 checks didn't: friction, invisible folder rules, imported instruction files, dialogue-made duplicates (C4-F1..F3).
 - In a real repo, vanilla reworded an exception message the maintainer had said Flask depends on; the plugin prevented it.
+- The dogfood never wrote to this repo's store: `evals/field.py` clones the repo into a temporary folder and deletes it. Check `git ls-files .workbook` before claiming a store is committed.
 
 ## Open questions
 
@@ -98,3 +100,4 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 - `docs/eval/strategy.md` — three arms, fixture, scenarios, graders.
 - `docs/eval/experiments.md` — every eval run: hypothesis, result, cost, verdict.
 - `evals/README.md` — how to run the harness; `evals/field.py` — field trials on real projects.
+- `.workbook/entries.json` — the project store: 58 reconstructed entries (provenance in each entry's links); `wb list` shows them.
