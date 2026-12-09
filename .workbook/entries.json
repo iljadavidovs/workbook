@@ -1508,6 +1508,8 @@
     ],
     "enforce": "inform",
     "id": "when-driving-claude-code-c3fc",
-    "status": "active"
+    "status": "forgotten",
+    "ended": "2026-12-09T05:24:01Z",
+    "ended_why": "demo/recording/ was archived out of the tree on 9 Dec; the scripts and this lesson stay in git history (commit 671528a) and in docs/demo/recording-runbook.md"
   }
 ]

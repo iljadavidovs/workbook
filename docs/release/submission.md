@@ -33,8 +33,13 @@ There is no service and no API key. Workbook makes no extra model calls, and the
 
 ## Publication checklist (owner)
 
-- [ ] Watch both polished cuts and the originals. Choose which pair to submit. The originals stay in `demo/video/` either way.
+- [ ] Watch the polished cuts (A 2:52, C 0:56) and the original cuts (A 2:50, C 1:09), and choose which pair to submit. The README links the polished pair.
 - [ ] Upload the chosen videos wherever the hackathon asks. Their hosting has **not** been tested.
+- [ ] Once the videos are hosted and backed up outside the repository, remove the MP4 files from the tree. Git history keeps every cut.
+  - `git rm demo/video/*.mp4`
+  - In `README.md` (Demo section), replace the two `demo/video/…mp4` links with the hosted links, and drop the sentence about the first cuts.
+  - Keep `demo/video/take-events.jsonl`: it is the take's timeline, referenced by the runbook.
+  - Do this only after the hosted copies play: until then, the repository holds the only copies.
 - [ ] Make the repository public when you decide to. It stays private until then, and nothing in this session changed its visibility.
 - [ ] After it is public, test the install on a clean machine. It has not been tested from GitHub yet:
   - `claude plugin marketplace add iljadavidovs/workbook`, then `claude plugin install workbook@workbook`;

@@ -101,7 +101,7 @@ The videos in `demo/video/` were recorded by the integration session itself, not
 - **A, "The next shift"**: `demo/video/workbook-A-the-next-shift.mp4`, 2:50, 1920×1080, 24 fps, no audio.
 - **C, "I told it once"**: `demo/video/workbook-C-i-told-it-once.mp4`, 1:09, the same take.
 
-**How.** A real xterm on a virtual display (Xvfb), running tmux with two windows: Claude Code and the operator shell. `ffmpeg -f x11grab` recorded the screen continuously, 4 min 30 s in one file. `demo/recording/drive.py` typed the prompts above into the terminal with `tmux send-keys`, waited until Claude Code was idle, and logged times (`demo/video/take-events.jsonl`). Everything on screen is Claude Code, the plugin and the shell at work. The edit (`demo/recording/build.py`, `edit.py`) only trims, speeds up and adds captions. Its scripts are in `demo/recording/`.
+**How.** A real xterm on a virtual display (Xvfb), running tmux with two windows: Claude Code and the operator shell. `ffmpeg -f x11grab` recorded the screen continuously, 4 min 30 s in one file. `demo/recording/drive.py` typed the prompts above into the terminal with `tmux send-keys`, waited until Claude Code was idle, and logged times (`demo/video/take-events.jsonl`). Everything on screen is Claude Code, the plugin and the shell at work. The edit (`demo/recording/build.py`, `edit.py`) only trims, speeds up and adds captions. The scripts are archived in git history (section 8).
 
 **Setup.** Plugin revision `d53fc04` (the evaluated one), copied to `/demo/workbook` with only `solution/`, `try-plugin` and the fixture, so neither the runbook nor the expected answers sat next to the take. The take was `/demo/harbor`, made by `demo/new-take`. Claude Code 2.1.340, Sonnet 5.5, started as `try-plugin . --model sonnet --permission-mode acceptEdits --allowedTools Bash`.
 
@@ -133,7 +133,7 @@ The polished cuts are new edits of the same take. The originals stay in `demo/vi
 - `workbook-A-the-next-shift-polished.mp4`, 2:52;
 - `workbook-C-i-told-it-once-polished.mp4`, 0:56.
 
-Both are built by `demo/recording/polish.py` from `take2/raw.mp4`.
+Both are built by `polish.py` (archived, see below) from the raw take, `take2/raw.mp4`.
 
 **What is different:**
 - **Evidence spotlights.** At each hold the frame is dimmed except the lines that prove the step, which get an amber outline. A large pull quote repeats those lines word for word, with "…" where words are left out. It is labelled with its source: "From Claude's answer", "From wb check", "From wb list", "From .claude/rules/", or "Claude Code shows the guard's denial".
@@ -146,3 +146,20 @@ Both are built by `demo/recording/polish.py` from `take2/raw.mp4`.
 - **Same masking.** The usage-limit banner is blanked over the same spans as before. A colour scan of every frame of both polished cuts, at 4 per second, found none of the banner's text.
 
 **What is the same:** the footage, its order inside each clip, the speeds (2–4×, labelled), and the label on the guard probe. Nothing was re-recorded or staged.
+
+## 8. Archived recording tools
+
+The recording and editing scripts are not part of the product, so on 9 Dec they were moved out of the working tree. Git history keeps them, last at commit `671528a` in `demo/recording/`. To restore them:
+
+```bash
+git archive 671528a demo/recording | tar -x
+```
+
+Linux with Xvfb, xterm, tmux and ffmpeg, and Claude Code signed in:
+1. Run `Xvfb :99 -screen 0 1920x1080x24 &`, then `demo/recording/start-term.sh`. This opens xterm on `:99` with the tmux windows `claude` and `op`.
+2. Prepare the take as in section 1 (`demo/new-take /demo/harbor`), with the plugin copy at `/demo/workbook`.
+3. Run `python3 drive.py <out-dir>`. It records the screen with ffmpeg and types each prompt into the real terminal. It waits until Claude Code is idle and writes `events.jsonl`. When driving Claude Code with tmux `send-keys`, escape a bare `;` as `\;`. Switch off Claude Code's plugin recommendations first (`lspRecommendationDisabled` in `~/.claude.json`): in take 1, a recommendation dialog swallowed a prompt.
+4. Make the original cuts: set the times in `build.py` from `events.jsonl`, run `python3 build.py`, then `python3 edit.py clips-A.json A.mp4` (and the same for C).
+5. Make the polished cuts: `python3 polish.py A A-polished.mp4` (and C), next to `take2/raw.mp4`.
+
+The raw take itself (4 min 30 s) is not in the repository.
