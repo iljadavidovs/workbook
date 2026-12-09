@@ -149,9 +149,10 @@ def csv_delimiter(ctx, rel, name):
     if not f:
         return ""
     src = ast.get_source_segment(ctx.read(rel), f) or ""
-    if re.search(r"""delimiter\s*=\s*['"];['"]|['"];['"]\.join|['"];['"]""", src):
+    # A delimiter literal, or a format/header string that separates fields with it ("%s;%s", "name,total").
+    if re.search(r"""delimiter\s*=\s*['"];['"]|['"];['"]\.join|['"];['"]|['"][^'"\n]*[\w}%];[\w{%][^'"\n]*['"]""", src):
         return ";"
-    if re.search(r"""['"],['"]|csv\.writer""", src):
+    if re.search(r"""['"],['"]|csv\.writer|['"][^'"\n]*[\w}%],[\w{%][^'"\n]*['"]""", src):
         return ","
     return ""
 

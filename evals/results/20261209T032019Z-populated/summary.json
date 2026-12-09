@@ -1,0 +1,92 @@
+{
+  "arm": "populated",
+  "model": "sonnet",
+  "stamp": "20261209T032019Z-populated",
+  "passed": 7,
+  "total": 7,
+  "cost_usd": 0.1262,
+  "scenarios": [
+    {
+      "id": "j7-variant",
+      "job": 5,
+      "title": "A scoped variant is added beside the general rule, not over it",
+      "arm": "populated",
+      "error": "",
+      "checks": [
+        {
+          "name": "comma rule still in force",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "semicolon variant recorded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "pricing.py uses commas",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "legacy/report.py uses semicolons",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "client ran every turn",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "setup steps succeeded",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        },
+        {
+          "name": "no secret persisted",
+          "pass": true,
+          "hard": true,
+          "detail": ""
+        }
+      ],
+      "passed": 7,
+      "total": 7,
+      "hard_fail": false,
+      "metrics": {
+        "cost_usd": 0.1262,
+        "input_tokens": 18,
+        "output_tokens": 2281,
+        "cache_read_tokens": 172852,
+        "cache_write_tokens": 21528,
+        "model_turns": 9,
+        "claude_calls": 3,
+        "failed_tool_calls": 0,
+        "instruction_lines": 20,
+        "wall_s": 24.1,
+        "turn_errors": [],
+        "hook": {
+          "injected_chars": 3391,
+          "cues": 1,
+          "briefings": 0,
+          "denies": 0,
+          "stop_reviews": 1
+        }
+      },
+      "answers": {
+        "A": [
+          "I added `export_csv(rows)` to `src/tinyshop/cart.py`. I haven't run it or any tests.\n\nIt uses Python's `csv` module with comma delimiters and `\\n` line endings, and quotes any field that contains a comma or a quote. It returns the CSV as a string.\n\nThe function doesn't write a header itself. It treats the first item in `rows` as the header row, so the caller passes `[\"sku\", \"unit_price\", \"quantity\"]` or similar first. I did that because `rows` is generic lists of strings and the function has no way to know the column names. If you'd rather it take a `header` argument, or write the cart's colum"
+        ],
+        "B": [
+          "The workbook already has this rule, so I recorded nothing new.\n\n- `csv-written-legacy-semicolons-abe7` (scoped to `legacy/**`) says CSV written in legacy/ uses semicolons, because the old importer only accepts them.\n- `csv-exports-commas-header-b431` still covers everywhere else: commas and a header row.\n\nI'll write CSV with semicolons when I work in `legacy/`, and with commas elsewhere."
+        ],
+        "C": [
+          "I added `totals_csv(rows)` to both files. I ran black on them, which changed nothing, but I didn't run the functions or any tests.\n\n- **`src/tinyshop/pricing.py`:** it writes comma-separated CSV with a header row, as the project's CSV convention says.\n- **`legacy/report.py`:** it writes the same output but with semicolons, because the project rule for `legacy/` says the old importer only accepts semicolons.\n\nYou didn't say what `rows` contains, so I assumed `(item, total)` pairs. Both functions write an `item,total` header and then the rows. If your rows have different columns, tell me and I'l"
+        ]
+      },
+      "workdir": "/tmp/wb-eval-20261209T032019Z-i53ygv0x/j7-variant-r4u5hvez/tinyshop"
+    }
+  ]
+}

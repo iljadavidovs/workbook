@@ -118,6 +118,8 @@ The eval harness ([`evals/`](evals/README.md)) plays multi-session moments again
 
 Graders read the transcripts and the files, not only exit codes. Every run is logged in [`docs/eval/experiments.md`](docs/eval/experiments.md).
 
+**Final integrated build (C4.3), Sonnet, 18 scenarios:** Workbook empty **102/102** ($1.92), populated **101/103** ($1.84). Both populated misses were grader misses, read in the transcripts: correct CSV code written as `"%s;%s"`. After the grader fix the scenario re-ran 7/7. Opus, hardest subset, empty store: **37/37**. Vanilla wasn't re-run because the scenarios are unchanged (79/102, below). The recording sequence was also rehearsed headless three times (`docs/demo/rehearsals.md`), and the plugin was used on this repository itself (`docs/eval/experiments.md`, C4.3-D).
+
 **Historical: C4.1** (the revision before the final integration). Official run, Sonnet, 18 scenarios, 102 checks:
 
 | Job | Vanilla | Workbook, empty | Workbook, populated |
@@ -150,6 +152,10 @@ On Opus, the empty arm passed 37/37 on the hardest scenarios. Vanilla Claude Cod
 - End conditions are a merge, a date or moment, a file going away, and review when an evidence file changes. Version- or lockfile-based conditions are not shipped.
 - Recipes (Skills generated from repeated procedures) are not built: no field trial showed a repeated multi-step procedure.
 - On Windows the standard library has no advisory file lock. Writes stay atomic, but concurrent sessions are not serialised there.
+
+## How it was built
+
+Developed in Claude Code sessions in this repository, with a work log in `.worklog/`. The final integration reused code from independent candidate implementations and a recording pack written by another model. [`docs/provenance.md`](docs/provenance.md) lists what came from where and how it was checked.
 
 ## Repository
 

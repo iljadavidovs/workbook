@@ -102,7 +102,7 @@ def adopt(wb):
 def set_section(wb, title, body, remove=False):
     """Replace (or add, or remove) one `## title` section. Returns 'created', 'added', 'updated', 'removed' or
     'unchanged'. Other sections and any text the person wrote around them keep their bytes."""
-    title = _clean(wb, title).strip().lstrip("#").strip()
+    title = _clean(wb, title.strip().lstrip("#").strip()).strip()
     if not title or "\n" in title:
         raise MapError("a section title is one line")
     st = state(wb.root)
@@ -176,7 +176,7 @@ def snapshot(root):
     try:
         head = subprocess.run(["git", "rev-parse", "-q", "--verify", "HEAD"], cwd=root, capture_output=True,
                               text=True, timeout=5).stdout.strip()
-        status = subprocess.run(["git", "status", "--porcelain", "-uall"], cwd=root, capture_output=True,
+        status = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True,
                                 text=True, timeout=5)
     except (OSError, subprocess.SubprocessError):
         return None

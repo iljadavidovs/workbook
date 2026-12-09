@@ -465,8 +465,8 @@ def cmd_find(wb, a):
         return 0
     for score, e, matched in hits:
         fam = f" [family {e['part_of']}]" if e.get("part_of") else ""
-        print(f"{e['id']}{fam}  {e['text']}\n    matched: {idx.reasons.get(e['id']) or ', '.join(matched)}"
-              f" · {lifetime(e)}")
+        why = idx.reasons.get(e["id"]) if a.explain else ""
+        print(f"{e['id']}{fam}  {e['text']}\n    matched: {why or ', '.join(matched)} · {lifetime(e)}")
     return 0
 
 

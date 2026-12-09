@@ -719,7 +719,6 @@ def _pending_grant(wb, output, eid):
 
 
 ECHOED_STATUS = re.compile(r"\becho\b[^;&|\n]*\$\?")  # the command prints its own exit status
-STATUS_LINE = re.compile(r"(?im)^\W*(?:exit(?:ed)?(?:[ _]?(?:code|status))?|status|rc)\W{0,3}([1-9]\d{0,2})\W*$")
 
 
 def post_tool(inp, wb):
@@ -740,7 +739,8 @@ def post_tool(inp, wb):
     if is_wb_record(inp):
         wb.journal("settled", session=session)
         return notes
-    if ECHOED_STATUS.search(command) and STATUS_LINE.search(output) and not only_reads(command):
+    statuses = re.findall(r"(?im)^\W*(?:exit(?:ed)?(?:[ _]?(?:code|status))?|status|rc)\W{0,3}(\d{1,3})\W*$", output)
+    if ECHOED_STATUS.search(command) and statuses and statuses[-1] != "0" and not only_reads(command):
         return on_failure(inp, wb, output) or notes  # `cmd; echo "exit $?"` exits 0 but printed a failing status
     if "|" not in command or only_reads(command):
         return notes
@@ -761,7 +761,7 @@ def map_review(wb, session, events):
     try:
         st = pm.state(wb.root)
         mine = [ev for ev in events if ev.get("session") == session]
-        if st == "human" or any(ev.get("kind") in ("map-reviewed", "map-set") for ev in mine):
+        if st == "human" or any(ev.get("kind") == "map-reviewed" for ev in mine):
             return ""
         if st == "absent" and any(ev.get("kind") == "map-suggested" for ev in events):
             return ""

@@ -10,7 +10,7 @@ A Claude Code plugin (`workbook`) that gives Claude a project memory that compou
 
 ## Current state
 
-C0–C4.1 done (concept, eval harness, plugin, field trials, audit fixes). Integration of C4.2/C4.3 is on branch claude/sharp-einstein-38n691: Neon C4.2 hardening, Astra reporting and relevance ports, exact end moments, and this project map. The Harbor recording rehearsal (run 2) passed all ten steps on the integrated build. The Harbor demo fixture is in `demo/harbor` (pristine recording fixture: never edit it; takes are copied outside the repo with `demo/new-take`).
+C4.2/C4.3 release candidate on branch claude/sharp-einstein-38n691, merged to main at the final checkpoint: Neon C4.2 hardening, Astra reporting and relevance ports, exact end moments (`--until-date` with a time), no non-use retirement, the living project map (`wb map`). Final Sonnet eval: empty 102/102, populated 101/103 (two grader misses, fixed and re-run 7/7). Harbor rehearsals 2 and 3 passed all ten recording steps (`docs/demo/rehearsals.md`). Dogfooding: sessions A1 and B1 (`docs/eval/experiments.md`, C4.3-D). Contributions and methods: `docs/provenance.md`.
 
 ## Map
 
@@ -19,7 +19,8 @@ C0–C4.1 done (concept, eval harness, plugin, field trials, audit fixes). Integ
 - Challenge spec: `docs/challenge/brief.md`; platform research: `docs/research/capabilities.md`
 - Concept: `docs/design/concept.md`; decisions D1–D23: `docs/design/decisions.md`
 - Evaluation: `docs/eval/strategy.md`, `docs/eval/experiments.md`, `docs/eval/discoveries.md`; harness `evals/` (`evals/README.md`, field trials `evals/field.py`)
-- Demo: `demo/harbor` (fixture), `demo/new-take` (copy a take), `demo/rehearse.py` (headless rehearsal)
+- Demo: `demo/harbor` (fixture), `demo/new-take` (copy a take), `demo/rehearse.py` (headless rehearsal); runbook `docs/demo/recording-runbook.md`, evidence `docs/demo/rehearsals.md`
+- Contributions and methods: `docs/provenance.md`
 - Hand-in: `README.md`; checks `./check`; try on another project `./try-plugin <folder>`
 - Handoff notes: `docs/handoff/2026-12-09-final-sprint-handoff.md`
 
@@ -29,7 +30,6 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 
 ## Next steps
 
-1. Final eval run, recorded in `docs/eval/experiments.md`.
-2. Recording runbook for the Harbor demo (`demo/rehearse.py`, takes via `demo/new-take`).
-3. README for hand-in.
-4. Merge to `main`; ask the owner before making the repo public.
+1. Owner records the video from `docs/demo/recording-runbook.md` (Treatment A, then the C cut).
+2. Owner decides the open eligibility question in `docs/provenance.md`, and when to make the repository public.
+3. Later scope: version/lockfile end conditions, entry-local aliases, family pages, Recipes.
