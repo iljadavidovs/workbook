@@ -130,13 +130,15 @@ The videos in `demo/video/` were recorded by the integration session itself, not
 ## 7. Polished cuts (9 Dec, 04:50 UTC)
 
 The polished cuts are new edits of the same take. The originals stay in `demo/video/` unchanged:
-- `workbook-A-the-next-shift-polished.mp4`, 2:48;
+- `workbook-A-the-next-shift-polished.mp4`, 2:52;
 - `workbook-C-i-told-it-once-polished.mp4`, 0:56.
 
 Both are built by `demo/recording/polish.py` from `take2/raw.mp4`.
 
 **What is different:**
 - **Evidence spotlights.** At each hold the frame is dimmed except the lines that prove the step, which get an amber outline. A large pull quote repeats those lines word for word, with "…" where words are left out. It is labelled with its source: "From Claude's answer", "From wb check", "From wb list", "From .claude/rules/", or "Claude Code shows the guard's denial".
+- **Entries made readable.** The three entries `wb list` shows after session 1 are set large over the dimmed frame, with the same words (only the BLOCK line's parenthesis is left out). That hold now lasts 6.5 s.
+- **Correction (9 Dec, 05:30 UTC).** The first polished A dimmed that hold without highlighting anything, which left a dark frame around 1:00. A hold without a spotlight or a crop now keeps normal brightness. I checked every hold in both cuts: each darkened one has its outline or panel.
 - **Zoom.** Short shell output is cropped and enlarged: the empty store, `FORMAT_VERSION = 1`, and the printed ticket.
 - **Captions.** Larger and bold. A badge on the left says whose screen it is: "Session 1", "Session 2", "Your shell", "Between sessions", or "Session 2 · controlled guard probe". The speed badge stays on the right, and every sped-up clip still carries it.
 - **Session boundary.** A card reads: "Session 1 ends. The Claude Code process exits. Session 2 is a new process: no resume, nothing repeated."

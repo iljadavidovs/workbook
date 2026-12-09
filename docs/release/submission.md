@@ -15,7 +15,7 @@ Evidence, all on included capacity:
 - **Functional benchmark.** 18 multi-session scenarios on the frozen revision `d53fc04`, all six jobs, Sonnet: 103/103 with a populated store and 102/102 learning from an empty one. On Opus, the six hardest scenarios scored 37/37. Vanilla Claude Code scored 79/102 on the earlier revision.
 - **Knowledge Compounding Benchmark.** 90 runs. Every arm given the project's knowledge was correct on 15/15 unseen tasks, against 9/15 without it. Without the knowledge, Claude added VAT twice and edited a frozen file. On the same knowledge, Workbook matched a well-organised `CLAUDE.md` and cost about 14 % more per run, and we report that. Its value is in getting the knowledge there and keeping it right.
 
-There are two videos from one real recorded take: "The next shift" (2:48) and "I told it once" (0:56).
+There are two videos from one real recorded take: "The next shift" (2:52) and "I told it once" (0:56).
 
 ## Product-launch description
 

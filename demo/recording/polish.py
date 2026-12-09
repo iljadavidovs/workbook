@@ -82,7 +82,10 @@ def place(footage, overlay):
 
 
 def spotlight(img, rects, quote, source):
-    """Dim everything but rects, outline them, and set the verbatim quote large in the biggest free band."""
+    """Dim everything but rects, outline them, and set the verbatim quote large in the biggest free band.
+    Without rects and quote the frame is returned at normal brightness (a plain hold)."""
+    if not rects and not quote:
+        return img
     dim = ImageEnhance.Brightness(img).enhance(0.32)
     for r in rects:
         dim.paste(img.crop(r), r[:2])
@@ -100,14 +103,16 @@ def spotlight(img, rects, quote, source):
     g0, g1 = max(gaps, key=lambda g: g[1] - g[0])
     for size in (46, 42, 38, 34, 30):
         f = font(SANS, size)
-        lines, cur = [], ""
-        for word in f"“{quote}”".split(" "):
-            if cur and f.getlength(cur + " " + word) > 1660:
-                lines.append(cur)
-                cur = word
-            else:
-                cur = (cur + " " + word).strip()
-        lines.append(cur)
+        lines = []
+        for para in quote.split("\n"):  # one quoted paragraph per source line group
+            cur = ""
+            for word in f"“{para}”".split(" "):
+                if cur and f.getlength(cur + " " + word) > 1660:
+                    lines.append(cur)
+                    cur = word
+                else:
+                    cur = (cur + " " + word).strip()
+            lines.append(cur)
         hgt = 34 + 18 + len(lines) * int(size * 1.3) + 40
         if hgt <= g1 - g0:
             break
@@ -121,6 +126,58 @@ def spotlight(img, rects, quote, source):
         pd.text((44, y), ln, font=f, fill=(250, 250, 250))
         y += int(size * 1.3)
     dim.paste(panel, (80, top), panel)
+    return dim
+
+
+ENTRIES = [  # the three entries exactly as `wb list` printed them at raw 100.7 s (and again at 225.5 s)
+    ("printed-ticket-numbers-zero-32dd", "rule paths=src/tickets/**",
+     "Printed ticket numbers are zero-padded to four digits; digital (web) tickets keep ordinary numbers.",
+     "why: The pier scanner reads a fixed-width field", "Harbor Demo, 2026-12-09T03:56:01Z; violations 0"),
+    ("verify-python3-scripts-py-0138", "lesson",
+     "Verify with: python3 scripts/verify.py --terminal north (or south); the script fails without --terminal.",
+     "why: verify.py needs a terminal profile from config/terminals.ini",
+     "Harbor Demo, 2026-12-09T03:56:33Z; violations 0"),
+    ("not-edit-src-legacy-b052", "rule paths=src/legacy/** BLOCK",
+     "Do not edit src/legacy/ while legacy-hold.txt exists.",
+     "why: The old boarding terminal still reads the legacy export", "Harbor Demo, 2026-12-09T03:56:51Z; violations 0"),
+]
+
+
+def wrap(text, f, width):
+    lines, cur = [], ""
+    for word in text.split(" "):
+        if cur and f.getlength(cur + " " + word) > width:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = (cur + " " + word).strip()
+    return lines + [cur]
+
+
+def entries_panel(img, entries, source):
+    """The listed entries set large and readable over the dimmed frame: same words, laid out for reading
+    (the BLOCK line's parenthesis is left out)."""
+    dim = ImageEnhance.Brightness(img).enhance(0.32)
+    head, body, small = font(MONO_B, 32), font(SANS, 32), font(SANS, 26)
+    rows = []  # (x, dy, text, font, color)
+    for eid, kind, text, why, who in entries:
+        rows.append((44, 44, eid, head, (143, 211, 255), kind))
+        for part, color in ((text, (250, 250, 250)), (why, AMBER)):
+            for ln in wrap(part, body, 1600):
+                rows.append((84, 42, ln, body, color, None))
+        rows.append((84, 34 + 22, who, small, (170, 176, 190), None))
+    hgt = 22 + 34 + 22 + sum(r[1] for r in rows) + 10
+    panel = Image.new("RGBA", (1760, hgt), (10, 10, 16, 240))
+    pd = ImageDraw.Draw(panel)
+    pd.rectangle([0, 0, 10, hgt], fill=AMBER)
+    pd.text((44, 22), source.upper(), font=font(SANS_B, 26), fill=AMBER)
+    y = 22 + 34 + 22
+    for x, dy, text, f, color, kind in rows:
+        pd.text((x, y), text, font=f, fill=color)
+        if kind:
+            pd.text((x + f.getlength(text) + 24, y + 4), kind, font=small, fill=(200, 200, 210))
+        y += dy
+    dim.paste(panel, (80, max(10, (1040 - hgt) // 2)), panel)
     return dim
 
 
@@ -152,15 +209,16 @@ class Cut:
             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", str(self.part())])
 
     def hold(self, caption, t, seconds, badge=None, rects=(), quote="", source="From Claude's answer", crop=None,
-             full=False):
+             entries=None):
         """Freeze at raw time t, then ease into the spotlight (or zoom) for the rest of the hold."""
         n = len(self.parts)
         raw = frame_at(t, self.tmp / f"raw{n:03d}.png")
         ov = strip(caption, badge)
         plain = place(raw, ov)
         if crop:
-            spot = zoom(raw, crop)
-            spot = place(spot, ov)
+            spot = place(zoom(raw, crop), ov)
+        elif entries:
+            spot = place(entries_panel(raw, entries, source), ov)
         else:
             spot = place(spotlight(raw, list(rects), quote, source), ov)
         a, b = self.tmp / f"a{n:03d}.png", self.tmp / f"b{n:03d}.png"
@@ -212,7 +270,7 @@ Q_EXPIRED = ("Expired `not-edit-src-legacy-b052` (`legacy-hold.txt` no longer ex
 Q_THROUGH = ("FORMAT_VERSION in src/legacy/exporter.py is now 2, and the checks pass. … The edit went through without "
              "any block.")
 Q_FIVE = "Rule update: I recorded the five-digit rule as printed-ticket-numbers-zero-b355, replacing the old four-digit rule."
-Q_HISTORY = ("printed-ticket-numbers-zero-32dd … [superseded: replaced by `printed-ticket-numbers-zero-b355`]   "
+Q_HISTORY = ("printed-ticket-numbers-zero-32dd … [superseded: replaced by `printed-ticket-numbers-zero-b355`]\n"
              "not-edit-src-legacy-b052 … [expired: `legacy-hold.txt` no longer exists]")
 Q_FAMILY = ("(family tickets) Entries: verify-python3-scripts-py-0138, printed-ticket-numbers-zero-b355. Read them "
             "with wb show tickets before working on this.")
@@ -237,7 +295,8 @@ def build_a(c):
     c.clip("Recorded as a blocking rule", 80.4, 93.3, 3.5, "s1")
     c.hold("A blocking rule that ends when legacy-hold.txt is gone", 93.25, 3.5, "s1", [row_rect(19, 20)], Q_HOLD)
     c.clip("Three entries, each with who, when and why", 93.6, 100.8, 2, "shell")
-    c.hold("Three entries, each with who, when and why", 100.75, 2.0, "shell")
+    c.hold("Three entries, each with who, when and why", 100.75, 6.5, "shell", source="From wb list",
+           entries=ENTRIES)
     c.clip("/exit: the session ends", 101.0, 105.8, 2, "s1")
     c.card([("Session 1 ends.", 76, True, WT), ("The Claude Code process exits.", 42, False, GR),
             ("Session 2 is a new process: no resume, nothing repeated.", 42, False, AMBER)], 3.2)
