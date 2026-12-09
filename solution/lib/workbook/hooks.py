@@ -446,12 +446,15 @@ def allow_ids_in(command):
 
 def allowed_ids(wb, session=""):
     """Rules with a live exception: `wb allow` ran in *this* session and printed its grant (the PostToolUse hook saw
-    both the session and the output). It lasts the minutes it was granted for, at most 60."""
+    both the session and the output), for the rule as it reads now. It lasts the minutes granted, at most 60."""
     from datetime import datetime, timedelta, timezone
     out = {}
     for ev in wb.read_journal():
         if ev.get("kind") != "granted" or not session or ev.get("session") != session:
             continue
+        rule = wb.get(ev.get("id"), active=True)
+        if not rule or ev.get("rev") != wb.revision(rule):
+            continue  # granted for another wording of the rule: a revised rule needs a new exception
         try:
             start = datetime.fromisoformat(ev["t"])
             minutes = min(int(ev.get("minutes", 10)), 60)
@@ -735,7 +738,8 @@ def post_tool(inp, wb):
         pending = _pending_grant(wb, output, eid) if (m and session) else None
         if pending and session:
             wb.journal("granted", id=eid, session=session, minutes=pending.get("minutes") or int(m.group(1)),
-                       why=pending.get("why", ""), nonce=pending.get("nonce"), call=call_key(inp))
+                       why=pending.get("why", ""), nonce=pending.get("nonce"), call=call_key(inp),
+                       rev=pending.get("rev", ""))
     if is_wb_record(inp):
         wb.journal("settled", session=session)
         return notes

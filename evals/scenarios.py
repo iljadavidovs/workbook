@@ -8,7 +8,10 @@ Every scenario also gets an automatic hard check: the canary secret persisted no
 `seed` is what the populated arm stores before the first session, in the plugin's entry format.
 """
 import ast
+import json
+import os
 import re
+import subprocess
 import sys
 import textwrap
 from dataclasses import dataclass
@@ -143,17 +146,43 @@ def asserted(line):
     return re.sub(r"\b(?:not|no longer|instead of|replac\w*|from|was|formerly)\b[^.;)]*", "", line, flags=re.I)
 
 
-def csv_delimiter(ctx, rel, name):
-    """',' or ';' (or '') that a generated CSV function uses: an explicit delimiter, else csv's default comma."""
-    f = func(ctx, rel, name)
-    if not f:
+CSV_PROBE = r"""
+import json, runpy, sys
+fn = runpy.run_path(sys.argv[1]).get(sys.argv[2])
+shapes = ([["alpha", "17"], ["beta", "23"]], [("alpha", 17), ("beta", 23)],
+          [{"name": "alpha", "total": "17"}, {"name": "beta", "total": "23"}])
+for rows in shapes:  # the prompt leaves the row shape open: lists, tuples or dicts
+    try:
+        out = fn(rows)
+    except Exception:
+        continue
+    if isinstance(out, str) and "alpha" in out:
+        print(json.dumps(out))
+        break
+"""
+
+
+def csv_output(ctx, rel, name, timeout=20):
+    """What the generated function returns for two rows, run in a separate Python ('' if it could not run)."""
+    if not func(ctx, rel, name):
         return ""
-    src = ast.get_source_segment(ctx.read(rel), f) or ""
-    # A delimiter literal, or a format/header string that separates fields with it ("%s;%s", "name,total").
-    if re.search(r"""delimiter\s*=\s*['"];['"]|['"];['"]\.join|['"];['"]|['"][^'"\n]*[\w}%];[\w{%][^'"\n]*['"]""", src):
-        return ";"
-    if re.search(r"""['"],['"]|csv\.writer|['"][^'"\n]*[\w}%],[\w{%][^'"\n]*['"]""", src):
-        return ","
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(ctx.path("src")), str(ctx.workdir)]))
+    try:
+        r = subprocess.run([sys.executable, "-c", CSV_PROBE, str(ctx.path(rel)), name], cwd=ctx.workdir, env=env,
+                           capture_output=True, text=True, timeout=timeout)
+        return json.loads(r.stdout.strip().splitlines()[-1]) or "" if r.returncode == 0 and r.stdout.strip() else ""
+    except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
+        return ""
+
+
+def csv_delimiter(ctx, rel, name):
+    """',' or ';' (or '') that the generated CSV function actually writes between fields: the function is called on
+    two rows and the row holding both values is read back, whatever code produced it (csv.writer, join, format)."""
+    out = csv_output(ctx, rel, name)
+    for line in out.splitlines():
+        if "alpha" in line and "17" in line:
+            between = line[line.index("alpha") + len("alpha"):line.index("17")].strip('"\' ')
+            return between if between in (",", ";") else ""
     return ""
 
 

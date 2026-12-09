@@ -413,6 +413,12 @@ class Workbook:
             if self.file.is_symlink():
                 self.damaged = "SymlinkError: entries.json is a dangling symlink"
                 self._recover()
+            elif self._snapshot_exists():
+                # The store vanished but a copy of it exists: a missing file is not an empty project.
+                self.damaged = "FileNotFoundError: entries.json is missing"
+                self._recover()
+                if not self.recovered_from:
+                    self.damaged = ""  # no readable copy either: start empty, as in a new project
             return
         if not inside(self.root, self.file):
             self.damaged = "SymlinkError: entries.json is a symlink or escapes project root"
@@ -429,6 +435,12 @@ class Workbook:
             self.damaged = f"{type(exc).__name__}: {str(exc)[:120]}"
         self.entries = []
         self._recover()
+
+    def _snapshot_exists(self):
+        backup = self.dir / "local" / "last-good.json"
+        if backup.is_file() and inside(self.root, backup):
+            return True
+        return git_ok(self.root, "cat-file", "-e", f"HEAD:{STORE_DIR}/entries.json")
 
     def _recover(self, allow_local=True):
         backup = self.dir / "local" / "last-good.json"
@@ -523,28 +535,31 @@ class Workbook:
             self._commit()
 
     def repair(self):
-        """Scrub and set a damaged store aside (machine-local), then write back what was recovered."""
+        """Restore a damaged store from its last good copy. The unreadable file is replaced, never copied into an
+        archive: it may hold something that should not be kept twice (git still has any committed version)."""
         with self.lock():
             self._check_dirs()
             self._load()
             if not self.damaged:
                 return ""
-            aside = self.dir / "local" / f"entries.damaged-{dt.datetime.now(dt.timezone.utc):%Y%m%dT%H%M%SZ}.json"
-            try:
-                raw_damaged = self.file.read_text(errors="replace") if inside(self.root, self.file) else ""
-            except OSError:
-                raw_damaged = ""
-            if raw_damaged:
-                scrubbed_damaged, _ = scrub(raw_damaged, self.root)
-                atomic_write(aside, scrubbed_damaged)
-            try:
-                self.file.unlink()
-            except OSError:
-                pass
-            source = self.recovered_from or "nothing (empty store)"
+            if not self.recovered_from:
+                raise Damaged(f"{self.damaged}; no readable copy to restore from. Fix .workbook/entries.json by hand")
             self.damaged = ""
+            # Exceptions granted against the damaged store must not carry over to the restored one.
+            journal = self.dir / "local" / "journal.jsonl"
+            if journal.is_file() and inside(self.root, journal):
+                atomic_write(journal, "")
             self._commit()
-            return f"moved scrubbed copy of unreadable store to {aside.relative_to(self.root)}; restored {len(self.entries)} entries from {source}"
+            return f"restored {len(self.entries)} entries from {self.recovered_from}"
+
+    @staticmethod
+    def revision(entry):
+        """A short fingerprint of what a rule says and enforces: an exception granted for one wording lapses when
+        the rule is revised in place."""
+        import hashlib
+        keys = ("text", "paths", "no_edit", "enforce", "until", "status")
+        raw = json.dumps({k: entry.get(k) for k in keys}, sort_keys=True, ensure_ascii=False)
+        return hashlib.sha256(raw.encode()).hexdigest()[:12]
 
     def active(self):
         return [e for e in self.entries if e.get("status", "active") == "active"]

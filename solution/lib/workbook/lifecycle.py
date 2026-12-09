@@ -402,8 +402,8 @@ def session_report(wb, full=False, journal_offers=True):
     if wb.damaged:
         return (f"[workbook] The store `.workbook/entries.json` is unreadable ({wb.damaged}). Guards keep working from "
                 f"{wb.recovered_from or 'nothing: no good copy was found, so recorded rules are NOT enforced'}; "
-                "nothing is recorded or rewritten until it is fixed. Tell the user; `wb repair` sets the file aside "
-                "and restores that copy.")
+                "nothing is recorded or rewritten until it is fixed. Tell the user; `wb repair` restores that copy "
+                "in its place.")
     groups = []
     expired = expire(wb)
     groups.append([f"- Expired `{e['id']}` ({reason}): \"{e['text']}\" no longer applies." for e, reason in expired])

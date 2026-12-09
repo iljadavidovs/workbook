@@ -566,7 +566,7 @@ def cmd_allow(wb, a):
     if not 1 <= a.minutes <= ALLOW_MAX:
         raise SystemExit(f"wb: --minutes must be between 1 and {ALLOW_MAX}")
     nonce = secrets.token_hex(8)
-    wb.journal("pending-grant", id=e["id"], why=a.why, minutes=a.minutes, nonce=nonce)
+    wb.journal("pending-grant", id=e["id"], why=a.why, minutes=a.minutes, nonce=nonce, rev=wb.revision(e))
     # The hooks bind the exception to the session whose `wb allow` command printed this grant and nonce.
     print(f"Exception for `{e['id']}` in this session for the next {a.minutes} minutes: {e['text']} [grant:{nonce}]\n"
           "The rule stays in force afterwards. Make only the change the user asked for.")
@@ -717,7 +717,7 @@ def main(argv=None):
     mp.add_argument("--remove", action="store_true", help="for set: remove the section")
 
     sub.add_parser("check", help="run the lifecycle check (expiry, stale references)")
-    sub.add_parser("repair", help="set an unreadable store aside and restore the last good copy")
+    sub.add_parser("repair", help="restore an unreadable or missing store from its last good copy")
     s = sub.add_parser("seed", help=argparse.SUPPRESS)
     s.add_argument("file", default="-", nargs="?")
 
@@ -731,7 +731,7 @@ def main(argv=None):
     if wb.damaged and a.cmd not in ("list", "repair", "show", "find", "map"):
         raise SystemExit(f"wb: the store {wb.file.relative_to(wb.root)} is unreadable ({wb.damaged}). Nothing was "
                          f"changed. Guards keep working from {wb.recovered_from or 'nothing: no good copy was found'}. "
-                         "Fix the file by hand, or run `wb repair` to set it aside and restore that copy.")
+                         "Fix the file by hand, or run `wb repair` to restore that copy.")
     try:
         return {"remember": cmd_remember, "list": cmd_list, "forget": cmd_forget, "allow": cmd_allow,
                 "check": cmd_check, "seed": cmd_seed, "repair": cmd_repair, "family": cmd_family,
