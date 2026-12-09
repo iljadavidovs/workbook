@@ -36,6 +36,9 @@ except ImportError:  # an incomplete optional vocabulary must not disable lexica
 GENERIC = set(tokens("add added adds make change update fix write create remove new old file files function functions "
                      "code project please now also just one two first last get set put run show tell need want like "
                      "always never every each all any other same thing things way work done keep"))
+# Folder names that say where code sits, not what it is about: `src/legacy` is about legacy, not about src.
+CONTAINER_DIRS = set(tokens("src source sources lib libs app apps pkg packages internal cmd test tests spec specs "
+                            "docs doc scripts script bin main code"))
 WEIGHTS = {"terms": 3.0, "paths": 2.2, "text": 2.4, "why": 1.0, "aliases": 1.7, "family": .7}
 FILE = re.compile(r"(?<![\w./])(?:\./)?((?:[\w.-]+/)+[\w.-]+\.[a-zA-Z0-9]+)\b")
 
@@ -65,7 +68,8 @@ class Index:
         freq = Counter()
         for e in self.entries:
             eid = e["id"]
-            parts = {k: list(tokens(" ".join(e.get(k, [])))) for k in ("terms", "paths", "aliases")}
+            parts = {k: list(tokens(" ".join(e.get(k) or []))) for k in ("terms", "paths", "aliases")}
+            parts["paths"] = [t for t in parts["paths"] if t not in CONTAINER_DIRS]
             parts.update({k: list(tokens(e.get(k, ""))) for k in ("text", "why")})
             self.phrases[eid] = " " + " ".join(parts["text"]) + " "
             fields = self.fields[eid] = {k: set(v) for k, v in parts.items()}
@@ -149,7 +153,9 @@ class Index:
                 continue
             own = {k for k, (_, field, _) in found.items() if field != "family"}
             anchors = {k for k in own if found[k][1] != "why"}
-            strong = {k for k in anchors if found[k][1] in ("terms", "paths", "aliases")}
+            fields = self.fields[eid]
+            strong = {k for k in anchors if found[k][1] in ("terms", "paths", "aliases")
+                      or any(k in fields[f] for f in ("terms", "paths", "aliases"))}
             direct = {k for k in own if found[k][2] == k and found[k][1] != "aliases"}
             literal = len(seq) > 1 and phrase in self.phrases[eid]
             if not exact:
@@ -158,7 +164,9 @@ class Index:
                 if mode != "related" and self._specific_term(eid, found) and not (q & DISTINCT) - own:
                     pass
                 elif mode == "related":
-                    if not (len(anchors) >= 2 and (strong or literal or len(anchors) >= 3)):
+                    # Same subject: the entry's own terms, scope or a true alias, or the same phrase. Shared text
+                    # words alone ("legacy export") are not enough to make a new entry wait for review.
+                    if not (len(anchors) >= 2 and (strong or literal)):
                         continue
                 else:
                     # An explicitly named technology needs its own evidence, even in a long matching phrase.

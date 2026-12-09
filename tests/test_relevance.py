@@ -103,3 +103,15 @@ class Integration(Hooked):
         self.assertIn("scope", out)
         self.assertIn("uses tab", out)
         self.assertNotIn("uses pipe", out)
+
+
+class RehearsalRegressions(TestCase):
+    """Found in the Harbor rehearsal: a hold on src/legacy waited for review because of a ticket rule in src/tickets."""
+
+    def test_container_folders_do_not_make_entries_related(self):
+        from workbook.index import Index
+        tickets = {"id": "t", "kind": "rule", "paths": ["src/tickets/**"], "why": "scanner reads a fixed field",
+                   "text": "Printed ticket numbers have four digits; digital tickets and the legacy export keep ordinary numbers."}
+        idx = Index([tickets])
+        self.assertEqual(idx.rank("Do not edit src/legacy/ while legacy-hold.txt exists.", mode="related"), [])
+        self.assertTrue(idx.rank("Printed tickets in src/tickets use five digits", mode="related"))

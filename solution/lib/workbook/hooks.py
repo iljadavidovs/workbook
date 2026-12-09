@@ -808,7 +808,7 @@ def stop(inp, wb):
     if not pending:
         if not map_note:
             return None
-        reason = (map_note + "\nIf the map still describes the project, change nothing. Either way, your next "
+        reason = ("[workbook] Before you finish:\n" + map_note + "\nIf the map still describes the project, change nothing. Either way, your next "
                   "message replaces your previous answer as the one the user reads: give the complete answer to their "
                   "request again, including the outcome and warnings, with no commentary about this review.")
         trace("Stop", decision="block", pending=0, map=True, injected=len(reason))

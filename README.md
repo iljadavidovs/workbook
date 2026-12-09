@@ -1,6 +1,6 @@
 # Workbook: project memory for Claude Code
 
-Workbook is a Claude Code plugin. It keeps what your team decides while you work with Claude: rules, decisions, constraints and lessons from failures. Each one is saved as a small **Entry** that records who said it, when and why, where it applies, and when it stops applying. Workbook then compiles the Entries into the files Claude Code already loads (`CLAUDE.md`, path-scoped rules, guard hooks), so the next session starts out knowing them. Nothing is sent anywhere, and there is no extra model call: the Claude session you already run does the recording through a small `wb` command.
+Workbook is a Claude Code plugin. It keeps what your team decides while you work with Claude: rules, decisions, constraints and lessons from failures. Each one is saved as a small **Entry** that records who said it, when and why, where it applies, and when it stops applying. Workbook then compiles the Entries into the files Claude Code already loads (`CLAUDE.md`, path-scoped rules, guard hooks), so the next session starts out knowing them. Workbook itself sends nothing anywhere and makes no model call: the Claude session you already run decides what to record, through a small `wb` command. A slim project map, `WORKBOOK.md`, gives each new session its orientation.
 
 Built for the "Never say it twice" hackathon ([brief](docs/challenge/brief.md)).
 
@@ -38,9 +38,9 @@ You need Python 3.9 or later and git. Workbook uses only the Python standard lib
 | Job | How Workbook does it |
 |---|---|
 | **1. Remember what was agreed, and why** | A `UserPromptSubmit` hook notices durable statements such as decisions, rules and corrections, even ones said in passing, and asks Claude to record them with `wb remember "<rule>" --why "<reason>"`. Each Entry keeps who said it (your git user), when and why. It appears in the `CLAUDE.md` block as `- Rule. Why: reason. (Ana, 2026-12-08, id)`. Questions never raise a cue. |
-| **2. Know when a rule stops applying** | An Entry can end by itself: `--until-merged BRANCH` (squash merges and `origin/BRANCH` count too), `--until-date` or `--until-gone PATH`. At session start, Workbook checks these with git and ends what is done. A rule for a folder **moves with it** when git shows the folder was renamed. Workbook reports lines for review when they name files that no longer exist, or when the evidence they cite has changed. A rule that simply hasn't been needed for a while stays: non-use is not evidence that knowledge is obsolete. |
-| **3. Apply a rule only where it belongs** | `--paths 'legacy/**'` compiles an Entry into `.claude/rules/workbook-<id>.md` with `paths:` frontmatter, so Claude Code loads it only when matching files are touched. A guard hook shows the rule at the first write there. Each prompt is matched against an index of the Entries' terms. Up to three references are offered for folder rules and family members that are not in context yet; when nothing matches, nothing is added. **Families** (`--part-of`) show as one short line with the member ids. Claude loads the members with `wb show` only when the task needs them. |
-| **4. Learn from what went wrong** | Failed commands are kept in the journal as **sanitized templates** (`pytest -k <text> tests/x.py`), never as the raw command or output. When the turn ends, Claude is asked whether the failure showed something about how the project really works (`--kind lesson` or `command`). The next session then runs the right thing first. |
+| **2. Know when a rule stops applying** | An Entry can end by itself: `--until-merged BRANCH` (squash merges and `origin/BRANCH` count too), `--until-date` (a date ends when its day begins, UTC; a deadline at a time is given as a moment, `2026-12-09T08:00Z`) or `--until-gone PATH`. At session start, Workbook checks these with git and ends what is done. A rule for a folder **moves with it** when git shows the folder was renamed. Workbook reports lines for review when they name files that no longer exist, or when the evidence they cite has changed. A rule that simply hasn't been needed for a while stays: non-use is not evidence that knowledge is obsolete. |
+| **3. Apply a rule only where it belongs** | `--paths 'legacy/**'` compiles an Entry into `.claude/rules/workbook-<id>.md` with `paths:` frontmatter, so Claude Code loads it only when matching files are touched. A guard hook shows the rule at the first write there. Each prompt is matched against an index of the Entries' terms, text and paths. It splits identifiers (`refund_amount`, `getHTTPResponse`), keeps names like `C++` or `.NET` whole, and knows a few true aliases (`k8s` = `kubernetes`); related technologies are never treated as the same thing. Up to three references are offered for folder rules and family members that are not in context yet; when nothing matches, nothing is added. **Families** (`--part-of`) show as one short line with the member ids. Claude loads the members with `wb show` only when the task needs them. |
+| **4. Learn from what went wrong** | Failed commands (also ones whose failure was hidden behind a pipe or an echoed `$?`) are kept in the journal as **sanitized templates** (`pytest -k <text> tests/x.py`), never as the raw command or output. When the turn ends, Claude is asked whether the failure showed something about how the project really works (`--kind lesson` or `command`). The next session then runs the right thing first. |
 | **5. Keep the instructions clean** | `wb remember` will not add a near-duplicate or a contradiction. It also checks human lines in `CLAUDE.md` and in files it imports with `@`. It lists the related lines (`CLAUDE.md:6#459e`) and asks how the new one relates: `--replaces` removes the old line and keeps it in history, `wb update` adds a reason or terms to an existing entry, `--part-of` groups it, and `--new` keeps both. |
 | **6. Stop a rule being broken again** | The first write under a scoped rule in a session gets the rule. It comes as a note for rules about how to write there, and as a stop for "don't touch" rules (`--no-edit`). After 2 violations the rule blocks edits; `--enforce block` blocks from the start. The guard looks at where a write lands: Edit, Write, shell redirections, `sed -i`, `cp`, `mv`, `tee` and formatters. When you ask for an exception, Claude runs `wb allow <id> --why "<your words>"`. Edits then pass for that session only, 10 minutes by default, and the rule stays. |
 
@@ -51,13 +51,23 @@ Claude runs these, and so can you. A Skill (`solution/skills/workbook/SKILL.md`)
 | Command | What it does |
 |---|---|
 | `wb remember "<rule>" --why "<reason>" [--kind] [--paths] [--no-edit] [--enforce block] [--until-…] [--terms] [--part-of] [--replaces]` | Record an Entry. It refuses secrets, and for a duplicate or a contradiction it gives a clear choice. |
-| `wb find <words>`, `wb show <id\|family>` | `find` lists the Entries relevant to a task; `show` shows one entry, or a family with its members. |
+| `wb find <words> [--path FILE] [--explain]`, `wb show <id\|family>` | `find` lists the Entries relevant to a task, with why each matched; `show` shows one entry, or a family with its members. |
+| `wb map [set "<Section>" "<text>" \| init \| adopt]` | The project map, `WORKBOOK.md`: one section at a time, see below. |
 | `wb list` | Everything active, with who, when and why. |
 | `wb update <id> --why/--terms/--part-of/--evidence/--reviewed` | Improve an Entry instead of adding a duplicate. |
 | `wb family <name> "<summary>"` | A family: one line in `CLAUDE.md`, with its members loaded on demand. |
 | `wb allow <id> --why "<user's words>"` | An exception to a blocking rule, for this session only. |
 | `wb forget <id> --why "<reason>"` | End a rule for good (it stays in history). |
 | `wb check`, `wb repair` | `check` runs the lifecycle check now; `repair` restores a damaged store from its last good copy. |
+
+## The project map
+
+`WORKBOOK.md` is a slim page for orientation: what the project is, where it stands, where things live, how work is done, what comes next. It points to the files that hold the detail; it does not repeat rules, which stay Entries.
+
+- Claude chooses the sections the project needs and writes them one at a time with `wb map set "<Section>" "<text>"`. Other sections keep their bytes; the same text twice writes nothing. Text is scrubbed like everything else.
+- When there is no map, the first session start offers one, once. After a session that really changed the project (a new commit, or three or more changed files), the end-of-turn review asks Claude to update only the affected section, once per session. Ordinary turns get nothing.
+- An owned map is put into context at session start (unless `CLAUDE.md` already imports it); paths it names that no longer exist are reported, never filled in.
+- A `WORKBOOK.md` you keep by hand is never changed. `wb map adopt` hands it over (it adds one marker line).
 
 ## What it writes, and where
 
@@ -68,6 +78,7 @@ Everything goes inside your project:
 | `.workbook/entries.json` | The Entries, ended ones included as history. This is the source of truth. | commit it |
 | `CLAUDE.md` | One managed block between `<!-- workbook:begin -->` and `<!-- workbook:end -->`. Lines outside it are never changed, except a line you name with `--replaces`. | commit |
 | `.claude/rules/workbook-<id>.md` | Path-scoped rules. Each carries an ownership hash. A file that was edited by hand, or that Workbook didn't write, is left alone. | commit |
+| `WORKBOOK.md` | The project map, only if Claude creates one or you adopt yours. | commit |
 | `.workbook/local/journal.jsonl` | Session journal: cues, sanitized failures and guard events. Capped at 512 KB. | ignored (`.workbook/.gitignore`) |
 | `.workbook/local/last-good.json` | Copy of the last good store, used if `entries.json` gets damaged. | ignored |
 | `.workbook/local/lock` | Lock file for the read-modify-write transaction. | ignored |
@@ -95,7 +106,7 @@ Workbook must never keep a secret. Everything it writes passes through a scrubbe
 
 ## Network and model calls
 
-**None.** The hooks and `wb` run locally with Python and `git`, and git is the only program they start. Workbook does not call a model: matching, lifecycle checks and rendering are all deterministic. The Claude session you already run decides what to record and calls `wb`.
+**Workbook makes none.** The hooks and `wb` run locally with Python and `git`, and git is the only program they start. Matching, lifecycle checks and rendering are deterministic: no model, no embeddings, no service. The Claude Code session you already run uses its ordinary inference: it reads what Workbook adds to its context (the `CLAUDE.md` block, path rules, hook notes, the map) and decides what to record by calling `wb`. That context goes wherever your Claude Code session already sends its context.
 
 ## Evidence
 
@@ -107,7 +118,7 @@ The eval harness ([`evals/`](evals/README.md)) plays multi-session moments again
 
 Graders read the transcripts and the files, not only exit codes. Every run is logged in [`docs/eval/experiments.md`](docs/eval/experiments.md).
 
-Official run, Sonnet, 18 scenarios, 102 checks:
+**Historical: C4.1** (the revision before the final integration). Official run, Sonnet, 18 scenarios, 102 checks:
 
 | Job | Vanilla | Workbook, empty | Workbook, populated |
 |---|---|---|---|
@@ -135,7 +146,8 @@ On Opus, the empty arm passed 37/37 on the hardest scenarios. Vanilla Claude Cod
 ## Limits
 
 - Shell writes are judged from the command text (redirections, `sed -i`, `cp`, `mv`, `tee`, formatters). A program that writes files some other way is not covered.
-- Discovery matches words and terms, not meaning. An Entry with good `--terms` is found; a pure paraphrase with no shared words may not be.
+- Discovery matches words, identifiers, terms and a small alias table, not meaning. An Entry with good `--terms` is found; a pure paraphrase with no shared words may not be.
+- End conditions are a merge, a date or moment, a file going away, and review when an evidence file changes. Version- or lockfile-based conditions are not shipped.
 - Recipes (Skills generated from repeated procedures) are not built: no field trial showed a repeated multi-step procedure.
 - On Windows the standard library has no advisory file lock. Writes stay atomic, but concurrent sessions are not serialised there.
 
@@ -144,6 +156,7 @@ On Opus, the empty arm passed 37/37 on the hardest scenarios. Vanilla Claude Cod
 - `solution/`: the plugin (`bin/wb`, `hooks/`, `lib/workbook/`, `skills/workbook/`).
 - `tests/`: unit and regression tests (`python3 -m unittest discover -s tests`).
 - `evals/`: scenario runner, fixture project and field trials.
-- `docs/`: concept, eval strategy and experiments.
-- `WORKBOOK.md`: this project's own workbook (state, decisions, next steps).
+- `docs/`: concept, decisions, eval strategy and experiments.
+- `demo/`: Harbor, the small ferry-ticket app used for the demo video, and `demo/new-take`, which copies it into a fresh git repository outside this one.
+- `WORKBOOK.md`: this project's own map, kept with `wb map`.
 - `.worklog/`: the work log.
