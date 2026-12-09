@@ -1428,5 +1428,72 @@
         "text": "Deadline: Wed 9 Dec 2026, 09:00 CET (08:00 UTC). Scoring reads the main branch as it stands at the deadline."
       }
     ]
+  },
+  {
+    "kind": "rule",
+    "text": "A date-only end condition ends when that day begins (UTC).",
+    "why": "Owner decision 2026-12-09: date-only conditions keep their meaning; the deadline entry had ended 8 hours early. For a deadline at a time of day, record the exact moment (e.g. 2026-12-09T08:00Z) instead of stretching dates through the whole day.",
+    "who": "Claude",
+    "when": "2026-12-09T03:14:09Z",
+    "source": "conversation",
+    "enforce": "inform",
+    "id": "date-only-end-condition-73d0",
+    "status": "active",
+    "terms": [
+      "deadline",
+      "end moment",
+      "expiry",
+      "timezone",
+      "until-date"
+    ],
+    "history": [
+      {
+        "when": "2026-12-09T03:14:13Z",
+        "updated": {
+          "why": "x"
+        },
+        "reviewed": false
+      }
+    ]
+  },
+  {
+    "kind": "decision",
+    "text": "Non-use is not evidence that knowledge is obsolete: never suggest retiring or forgetting a rule just because it went unused.",
+    "why": "Owner decision 2026-12-09: a rule nobody touched may still be right (guards, constraints).",
+    "who": "Claude",
+    "when": "2026-12-09T03:14:13Z",
+    "source": "conversation",
+    "enforce": "inform",
+    "terms": [
+      "forget",
+      "low use",
+      "obsolete",
+      "retire",
+      "stale",
+      "unused"
+    ],
+    "id": "non-not-evidence-knowledge-ff3c",
+    "status": "active"
+  },
+  {
+    "kind": "rule",
+    "text": "demo/harbor is the pristine recording fixture: never edit it during a take. Takes are copied outside the repo with demo/new-take.",
+    "why": "Owner: each take must start from the same state.",
+    "who": "Claude",
+    "when": "2026-12-09T03:14:13Z",
+    "source": "conversation",
+    "paths": [
+      "demo/harbor/**"
+    ],
+    "enforce": "inform",
+    "terms": [
+      "demo",
+      "harbor",
+      "recording",
+      "take",
+      "video"
+    ],
+    "id": "demo-harbor-pristine-recording-fdcc",
+    "status": "active"
   }
 ]
