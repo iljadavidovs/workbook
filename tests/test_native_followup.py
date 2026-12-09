@@ -46,3 +46,12 @@ class NativeFollowup(Hooked):
                           "tool_input": {"file_path": "legacy/a.py"}, "session_id": "read"}))
         self.assertEqual(json.loads(before), json.loads(self.wb("list", "--json")[1]))
         self.assertEqual(before, Workbook(self.root).file.read_bytes())
+
+    def test_a_failure_behind_an_echoed_exit_status_is_noticed(self):
+        base = {"session_id": "masked", "tool_name": "Bash"}
+        masked = dict(base, tool_input={"command": "python3 scripts/verify.py; echo exit $?"},
+                      tool_response={"stdout": "verify: no terminal selected\nexit 2\n", "stderr": ""})
+        self.assertIn("failed", str(self.run_hook("post_tool", masked)).lower())
+        fine = dict(base, session_id="fine", tool_input={"command": "python3 scripts/verify.py --terminal north; echo exit $?"},
+                    tool_response={"stdout": "verify: 10 tests passed\nexit 0\n", "stderr": ""})
+        self.assertIsNone(self.run_hook("post_tool", fine))

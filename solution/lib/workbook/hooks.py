@@ -117,11 +117,46 @@ def expose_wb():
         pass
 
 
+MAP_OFFER = ("[workbook] This project has no WORKBOOK.md project map yet. Once you know the project, you can start a "
+             "slim one: `wb map set \"Purpose\" \"<what it is, for whom>\"`, then sections it needs (current state, "
+             "where things live, workflow), with pointers to the files that hold the detail. Rules and decisions "
+             "go to `wb remember`, not the map. Don't interrupt the user's request for this.")
+
+
+def map_context(wb, session):
+    """Orientation from the project map at session start ('' when there is nothing to say)."""
+    from . import projectmap as pm
+    st = pm.state(wb.root)
+    if st == "absent":
+        if any(ev.get("kind") == "map-offered" for ev in wb.read_journal()):
+            return ""
+        wb.journal("map-offered", session=session)
+        return MAP_OFFER
+    text = pm.orientation(wb.root)
+    if st == "owned":
+        broken = pm.broken_pointers(wb.root)
+        if broken:
+            text += ("\n" if text else "") + ("[workbook] WORKBOOK.md names paths that do not exist: " +
+                                              ", ".join(f"`{b}`" for b in broken[:8]) +
+                                              ". Fix the pointers with `wb map set` when you touch that section.")
+    return text
+
+
 def session_start(inp, wb):
     expose_wb()
+    session = inp.get("session_id", "")
     if inp.get("source", "startup") == "startup":
-        wb.journal("session", session=inp.get("session_id", ""))
+        wb.journal("session", session=session)
+        from . import projectmap as pm
+        base = pm.snapshot(wb.root)
+        if base:
+            wb.journal("map-base", session=session, head=base["head"], files=base["files"][:200])
     report = lifecycle.session_report(wb, journal_offers=True)
+    try:
+        orientation = "" if wb.damaged else map_context(wb, session)
+    except (OSError, ValueError):  # the map is optional: it never takes the session start down
+        orientation = ""
+    report = "\n\n".join(x for x in (orientation, report) if x)
     with wb.lock():
         wb._load()  # what other sessions recorded meanwhile
         changed = render(wb)
@@ -683,6 +718,10 @@ def _pending_grant(wb, output, eid):
     return best
 
 
+ECHOED_STATUS = re.compile(r"\becho\b[^;&|\n]*\$\?")  # the command prints its own exit status
+STATUS_LINE = re.compile(r"(?im)^\W*(?:exit(?:ed)?(?:[ _]?(?:code|status))?|status|rc)\W{0,3}([1-9]\d{0,2})\W*$")
+
+
 def post_tool(inp, wb):
     """After a tool call ran: count violations, bind `wb allow` grants to this session, notice settled moments and
     failures hidden behind a pipe (`cmd | tail` exits 0)."""
@@ -701,6 +740,8 @@ def post_tool(inp, wb):
     if is_wb_record(inp):
         wb.journal("settled", session=session)
         return notes
+    if ECHOED_STATUS.search(command) and STATUS_LINE.search(output) and not only_reads(command):
+        return on_failure(inp, wb, output) or notes  # `cmd; echo "exit $?"` exits 0 but printed a failing status
     if "|" not in command or only_reads(command):
         return notes
     failed = FAILED_OUTPUT.search(output) or re.search(r"\b\d+ (?:failed|errors?)\b", output)
@@ -712,6 +753,48 @@ def post_tool(inp, wb):
 
 # ---------- Stop: finalize the session's draft ----------
 
+def map_review(wb, session, events):
+    """One line for the Stop review when this session changed the project meaningfully (a new commit, or several
+    files) and the project map was not updated in it. At most once per session; an absent map is suggested once per
+    project. A map kept by hand is never touched. '' otherwise."""
+    from . import projectmap as pm
+    try:
+        st = pm.state(wb.root)
+        mine = [ev for ev in events if ev.get("session") == session]
+        if st == "human" or any(ev.get("kind") in ("map-reviewed", "map-set") for ev in mine):
+            return ""
+        if st == "absent" and any(ev.get("kind") == "map-suggested" for ev in events):
+            return ""
+        base = next((ev for ev in reversed(mine) if ev.get("kind") == "map-base"), None)
+        if not base:
+            return ""
+        if st == "owned" and pm.path(wb.root).stat().st_mtime > _epoch(base.get("t", "")):
+            return ""  # edited in this session already (by hand or by Claude)
+        change = pm.meaningful_change(wb.root, base)
+        if not change:
+            return ""
+    except (OSError, ValueError):
+        return ""
+    wb.journal("map-reviewed", session=session)
+    if st == "absent":
+        wb.journal("map-suggested", session=session)
+        return (f"- This session changed the project ({change}) and it has no project map. If a short orientation "
+                "page would help the next session, create WORKBOOK.md section by section: `wb map set \"Purpose\" "
+                "\"...\"`, `wb map set \"Current state\" \"...\"`, `wb map set \"Map\" \"...\"` (pointers to where "
+                "things live). Keep rules and decisions in `wb remember`.")
+    return (f"- This session changed the project ({change}). If that changes what WORKBOOK.md says (current state, "
+            "where things live, workflow, next steps), update only the affected section: `wb map set \"<Section>\" "
+            "\"<text>\"`. Slim, with pointers; no rules (those are entries).")
+
+
+def _epoch(stamp):
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(stamp).timestamp()
+    except ValueError:
+        return 0.0
+
+
 def stop(inp, wb):
     if wb.damaged or inp.get("stop_hook_active"):
         return None
@@ -721,8 +804,15 @@ def stop(inp, wb):
                         and ev.get("session") == session] or [""])
     pending = [ev for ev in events if ev.get("session") == session and ev.get("kind") in ("cue", "failure")
                and ev["t"] > last_settled]
+    map_note = map_review(wb, session, events)
     if not pending:
-        return None
+        if not map_note:
+            return None
+        reason = (map_note + "\nIf the map still describes the project, change nothing. Either way, your next "
+                  "message replaces your previous answer as the one the user reads: give the complete answer to their "
+                  "request again, including the outcome and warnings, with no commentary about this review.")
+        trace("Stop", decision="block", pending=0, map=True, injected=len(reason))
+        return {"decision": "block", "reason": reason}
     wb.journal("reviewed", session=session)
     items = []
     cue_count = sum(1 for ev in pending if ev["kind"] == "cue")
@@ -737,7 +827,9 @@ def stop(inp, wb):
               "\nIf nothing is worth keeping, record nothing. Either way, your next message replaces your previous "
               "answer as the one the user reads: give the complete answer to their request again, including the "
               "outcome, warnings and blocked actions, with no commentary about this review.")
-    trace("Stop", decision="block", pending=len(pending), injected=len(reason))
+    if map_note:
+        reason += "\n" + map_note
+    trace("Stop", decision="block", pending=len(pending), map=bool(map_note), injected=len(reason))
     return {"decision": "block", "reason": reason}
 
 

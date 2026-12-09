@@ -470,6 +470,55 @@ def cmd_find(wb, a):
     return 0
 
 
+def cmd_map(wb, a):
+    """The project map. Claude writes the sections; this keeps the file owned, scrubbed, contained and atomic."""
+    from . import projectmap as pm
+    try:
+        if a.action == "init":
+            with wb.lock():
+                pm.init(wb, a.purpose or "")
+            print(f"Created {pm.MAP_FILE}. Add sections with `wb map set \"<Section>\" \"<text>\"`: what this project "
+                  "needs (e.g. Purpose, Current state, Map of where things live, Workflow, Next steps). Keep it slim; "
+                  "rules and decisions go to `wb remember`.")
+            return 0
+        if a.action == "adopt":
+            with wb.lock():
+                changed = pm.adopt(wb)
+            print(f"{pm.MAP_FILE} is now maintained with `wb map set` (one marker line added)." if changed
+                  else f"{pm.MAP_FILE} is already maintained by Workbook.")
+            return 0
+        if a.action == "set":
+            if not a.section:
+                raise pm.MapError("usage: wb map set \"<Section>\" \"<text>\" (or - to read the text from stdin)")
+            text = sys.stdin.read() if a.text == ["-"] else " ".join(a.text)
+            if not text.strip() and not a.remove:
+                raise pm.MapError("no text given; use --remove to drop a section")
+            with wb.lock():
+                result = pm.set_section(wb, a.section, text, remove=a.remove)
+            print(f"{pm.MAP_FILE}: section \"{a.section}\" {result}." if result != "created"
+                  else f"Created {pm.MAP_FILE} with section \"{a.section}\".")
+            wb.journal("map-set", section=a.section[:80], result=result)
+            broken = pm.broken_pointers(wb.root)
+            if broken:
+                print("  these paths in the map do not exist: " + ", ".join(f"`{b}`" for b in broken[:8]))
+            return 0
+    except pm.MapError as exc:
+        raise SystemExit(f"wb: {exc}")
+    st = pm.state(wb.root)
+    if st == "absent":
+        print(f"No {pm.MAP_FILE}. `wb map init` or `wb map set \"Purpose\" \"...\"` creates one.")
+        return 0
+    text = pm.read(wb.root) or ""
+    print(f"{pm.MAP_FILE}: " + ("maintained by Workbook" if st == "owned" else "maintained by hand (not changed by "
+                                "Workbook; `wb map adopt` to let it)"))
+    for title, body in pm.sections(text):
+        print(f"  ## {title}  ({len(body.splitlines())} lines)")
+    broken = pm.broken_pointers(wb.root, text)
+    if broken:
+        print("  missing paths named in it: " + ", ".join(f"`{b}`" for b in broken[:12]))
+    return 0
+
+
 def cmd_list(wb, a):
     _warn_recovered(wb)
     shown = wb.entries if a.all else wb.active()
@@ -660,6 +709,13 @@ def main(argv=None):
     fi.add_argument("--path", action="append", default=[], help="only entries that apply to this file (repeatable)")
     fi.add_argument("--explain", action="store_true", help="say why each entry matched (field, alias, scope)")
 
+    mp = sub.add_parser("map", help="the project map (WORKBOOK.md): purpose, state, where things live")
+    mp.add_argument("action", nargs="?", default="status", choices=("status", "init", "adopt", "set"))
+    mp.add_argument("section", nargs="?", help="for set: the section title, e.g. \"Current state\"")
+    mp.add_argument("text", nargs="*", help="for set: the section's new text (- reads it from stdin)")
+    mp.add_argument("--purpose", help="for init: one or two lines on what the project is")
+    mp.add_argument("--remove", action="store_true", help="for set: remove the section")
+
     sub.add_parser("check", help="run the lifecycle check (expiry, stale references)")
     sub.add_parser("repair", help="set an unreadable store aside and restore the last good copy")
     s = sub.add_parser("seed", help=argparse.SUPPRESS)
@@ -672,14 +728,14 @@ def main(argv=None):
     if a.cmd == "remember" and a.enforce == "block" and not (a.paths and a.no_edit):
         raise SystemExit("wb: --enforce block needs --paths and --no-edit (it blocks edits to those files)")
     wb = Workbook()
-    if wb.damaged and a.cmd not in ("list", "repair", "show", "find"):
+    if wb.damaged and a.cmd not in ("list", "repair", "show", "find", "map"):
         raise SystemExit(f"wb: the store {wb.file.relative_to(wb.root)} is unreadable ({wb.damaged}). Nothing was "
                          f"changed. Guards keep working from {wb.recovered_from or 'nothing: no good copy was found'}. "
                          "Fix the file by hand, or run `wb repair` to set it aside and restore that copy.")
     try:
         return {"remember": cmd_remember, "list": cmd_list, "forget": cmd_forget, "allow": cmd_allow,
                 "check": cmd_check, "seed": cmd_seed, "repair": cmd_repair, "family": cmd_family,
-                "update": cmd_update, "show": cmd_show, "find": cmd_find}[a.cmd](wb, a)
+                "update": cmd_update, "show": cmd_show, "find": cmd_find, "map": cmd_map}[a.cmd](wb, a)
     except Damaged as exc:
         raise SystemExit(f"wb: the store became unreadable ({exc}); nothing was changed. Run `wb repair`.")
     except (ValueError, OSError) as exc:  # bad seed value or symlink/storage containment violation: nothing stored
