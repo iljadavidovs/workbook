@@ -93,3 +93,36 @@ P03's question and answer (0:00–0:06), P01 and its saved rule (0:06–0:22), `
 - Don't claim escalation after repeated violations (not filmed), or version or lockfile expiry (not shipped).
 - Don't claim that "nothing is sent anywhere". Workbook makes no network or model calls, but your Claude Code session uses its normal inference and sees what Workbook puts in its context.
 - Label anything you set up by hand ("Controlled probe"). Don't show IDs, outputs or answers taken from a different take.
+
+## 6. The filmed take (9 Dec, 03:55 UTC)
+
+The videos in `demo/video/` were recorded by the integration session itself, not by hand:
+
+- **A, "The next shift"**: `demo/video/workbook-A-the-next-shift.mp4`, 2:50, 1920×1080, 24 fps, no audio.
+- **C, "I told it once"**: `demo/video/workbook-C-i-told-it-once.mp4`, 1:09, the same take.
+
+**How.** A real xterm on a virtual display (Xvfb), running tmux with two windows: Claude Code and the operator shell. `ffmpeg -f x11grab` recorded the screen continuously, 4 min 30 s in one file. `demo/recording/drive.py` typed the prompts above into the terminal with `tmux send-keys`, waited until Claude Code was idle, and logged times (`demo/video/take-events.jsonl`). Everything on screen is Claude Code, the plugin and the shell at work. The edit (`demo/recording/build.py`, `edit.py`) only trims, speeds up and adds captions. Its scripts are in `demo/recording/`.
+
+**Setup.** Plugin revision `d53fc04` (the evaluated one), copied to `/demo/workbook` with only `solution/`, `try-plugin` and the fixture, so neither the runbook nor the expected answers sat next to the take. The take was `/demo/harbor`, made by `demo/new-take`. Claude Code 2.1.340, Sonnet 5.5, started as `try-plugin . --model sonnet --permission-mode acceptEdits --allowedTools Bash`.
+
+**What the take showed** (ids from this take):
+- P01 recorded `printed-ticket-numbers-zero-32dd`, scoped to `src/tickets/**`, with its reason.
+- P02 recorded the lesson `verify-python3-scripts-py-0138`.
+- P05 recorded the block `not-edit-src-legacy-b052` (`--until-gone legacy-hold.txt`).
+- After `/exit` and a new process, P03 printed `Ticket 0047` and the digital `Ticket 47`, and answered "why" with the scanner reason.
+- P06 was denied ("Blocked by the project's Workbook rule `not-edit-src-legacy-b052`"). The file still read `FORMAT_VERSION = 1`.
+- `rm legacy-hold.txt && wb check` expired the hold. P07 made the edit and verified it.
+- P04 recorded `printed-ticket-numbers-zero-b355`, replacing the four-digit rule, which `wb list --all` shows as superseded.
+- P08 made the `tickets` family and showed the one-line map and the current entry.
+- The app printed `Ticket 00047` and verified on the north terminal.
+
+**Deviations from the pack and from section 2.**
+- **Narration:** captions only, no voice. The two title cards are added.
+- **Speed:** waits and typing run at 1.5–4×, always labelled with "N× speed" on screen. Final screens are held (frozen) for 1–5 s so they can be read.
+- **Order:** chronological in A. C opens with a 5 s flash-forward of the P03 answer, labelled "Later, in a new session".
+- **Cuts in A:** P06 is cut after the denial; its end-of-turn review and closing answer are left out.
+- **Hidden:** Claude Code showed its own usage-limit banner three times. That screen row was blanked for those spans (found by a colour scan) because it is account information. Nothing else was hidden or changed.
+- **Labels:** P06 is labelled "Controlled guard probe". It is an immediate configured block (`--enforce block`), not escalation.
+- **Two terminal windows**, not two terminals side by side. Step 1b uses `cat .claude/rules/workbook-*.md`.
+- **The P04 answer notes** that "a hook reminder still quoted the old four-digit rule while I worked". The old rule file had loaded at the start of that turn. Claude followed the user, and the replaced rule no longer applies.
+- **First attempt:** an earlier attempt (take 1) was abandoned. A Claude Code plugin-recommendation dialog swallowed P04, so the take never reached step 9. Recommendations were then switched off in Claude Code's settings, and the take was redone from a fresh copy. No footage from take 1 is used.

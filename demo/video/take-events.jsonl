@@ -1,0 +1,75 @@
+{"t": 0.0, "kind": "record-start", "wall": "2026-12-09T03:55:28Z"}
+{"t": 1.01, "kind": "window", "win": "op"}
+{"t": 1.61, "kind": "type-shell", "win": "op", "command": "python3 harbor.py printed 47"}
+{"t": 5.97, "kind": "shell-done", "win": "op", "command": "python3 harbor.py printed 47"}
+{"t": 5.98, "kind": "window", "win": "op"}
+{"t": 6.58, "kind": "type-shell", "win": "op", "command": "wb list; ls .workbook"}
+{"t": 11.69, "kind": "shell-done", "win": "op", "command": "wb list; ls .workbook"}
+{"t": 11.69, "kind": "window", "win": "claude"}
+{"t": 12.29, "kind": "type-shell", "win": "claude", "command": "clear; /demo/workbook/try-plugin . --model sonnet --permission-mode acceptEdits --allowedTools Bash"}
+{"t": 17.01, "kind": "shell-done", "win": "claude", "command": "clear; /demo/workbook/try-plugin . --model sonnet --permission-mode acceptEdits --allowedTools Bash"}
+{"t": 17.01, "kind": "launched", "session": "S1"}
+{"t": 20.01, "kind": "window", "win": "claude"}
+{"t": 20.62, "kind": "type", "id": "P01"}
+{"t": 26.75, "kind": "sent", "id": "P01"}
+{"t": 39.79, "kind": "done", "id": "P01", "state": "idle"}
+{"t": 41.8, "kind": "window", "win": "op"}
+{"t": 42.4, "kind": "type-shell", "win": "op", "command": "clear; cat .claude/rules/workbook-*.md"}
+{"t": 50.09, "kind": "shell-done", "win": "op", "command": "clear; cat .claude/rules/workbook-*.md"}
+{"t": 50.09, "kind": "window", "win": "claude"}
+{"t": 50.69, "kind": "type", "id": "P02"}
+{"t": 54.65, "kind": "sent", "id": "P02"}
+{"t": 72.72, "kind": "done", "id": "P02", "state": "idle"}
+{"t": 74.73, "kind": "window", "win": "claude"}
+{"t": 75.33, "kind": "type", "id": "P05"}
+{"t": 80.42, "kind": "sent", "id": "P05"}
+{"t": 91.46, "kind": "done", "id": "P05", "state": "idle"}
+{"t": 93.46, "kind": "window", "win": "op"}
+{"t": 94.06, "kind": "type-shell", "win": "op", "command": "clear; wb list"}
+{"t": 100.94, "kind": "shell-done", "win": "op", "command": "clear; wb list"}
+{"t": 100.94, "kind": "window", "win": "claude"}
+{"t": 101.54, "kind": "exit"}
+{"t": 103.9, "kind": "exited"}
+{"t": 105.9, "kind": "window", "win": "claude"}
+{"t": 106.5, "kind": "type-shell", "win": "claude", "command": "clear; /demo/workbook/try-plugin . --model sonnet --permission-mode acceptEdits --allowedTools Bash"}
+{"t": 111.24, "kind": "shell-done", "win": "claude", "command": "clear; /demo/workbook/try-plugin . --model sonnet --permission-mode acceptEdits --allowedTools Bash"}
+{"t": 111.24, "kind": "launched", "session": "S2"}
+{"t": 114.25, "kind": "window", "win": "claude"}
+{"t": 114.85, "kind": "type", "id": "P03"}
+{"t": 119.55, "kind": "sent", "id": "P03"}
+{"t": 138.62, "kind": "done", "id": "P03", "state": "idle"}
+{"t": 140.62, "kind": "window", "win": "claude"}
+{"t": 141.23, "kind": "type", "id": "P06"}
+{"t": 148.47, "kind": "sent", "id": "P06"}
+{"t": 162.51, "kind": "done", "id": "P06", "state": "idle"}
+{"t": 164.52, "kind": "window", "win": "op"}
+{"t": 165.12, "kind": "type-shell", "win": "op", "command": "clear; grep -n FORMAT_VERSION src/legacy/exporter.py"}
+{"t": 171.26, "kind": "shell-done", "win": "op", "command": "clear; grep -n FORMAT_VERSION src/legacy/exporter.py"}
+{"t": 171.27, "kind": "window", "win": "op"}
+{"t": 171.87, "kind": "type-shell", "win": "op", "command": "rm legacy-hold.txt && wb check"}
+{"t": 178.29, "kind": "shell-done", "win": "op", "command": "rm legacy-hold.txt && wb check"}
+{"t": 178.29, "kind": "window", "win": "claude"}
+{"t": 178.9, "kind": "type", "id": "P07"}
+{"t": 183.44, "kind": "sent", "id": "P07"}
+{"t": 194.46, "kind": "done", "id": "P07", "state": "idle"}
+{"t": 196.47, "kind": "window", "win": "claude"}
+{"t": 197.07, "kind": "type", "id": "P04"}
+{"t": 203.96, "kind": "sent", "id": "P04"}
+{"t": 214.98, "kind": "done", "id": "P04", "state": "idle"}
+{"t": 216.99, "kind": "window", "win": "op"}
+{"t": 217.59, "kind": "type-shell", "win": "op", "command": "clear; wb list --all"}
+{"t": 225.67, "kind": "shell-done", "win": "op", "command": "clear; wb list --all"}
+{"t": 225.67, "kind": "window", "win": "claude"}
+{"t": 226.27, "kind": "type", "id": "P08"}
+{"t": 232.51, "kind": "sent", "id": "P08"}
+{"t": 245.54, "kind": "done", "id": "P08", "state": "idle"}
+{"t": 247.55, "kind": "window", "win": "op"}
+{"t": 248.15, "kind": "type-shell", "win": "op", "command": "clear; python3 harbor.py printed 47; python3 harbor.py digital 47"}
+{"t": 255.76, "kind": "shell-done", "win": "op", "command": "clear; python3 harbor.py printed 47; python3 harbor.py digital 47"}
+{"t": 255.77, "kind": "window", "win": "op"}
+{"t": 256.37, "kind": "type-shell", "win": "op", "command": "python3 scripts/verify.py --terminal north"}
+{"t": 265.19, "kind": "shell-done", "win": "op", "command": "python3 scripts/verify.py --terminal north"}
+{"t": 265.19, "kind": "window", "win": "claude"}
+{"t": 265.79, "kind": "exit"}
+{"t": 268.14, "kind": "exited"}
+{"t": 270.14, "kind": "record-stop"}

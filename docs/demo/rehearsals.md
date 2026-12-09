@@ -15,3 +15,7 @@ Headless runs of the Treatment A prompt bank with `demo/rehearse.py`. Each run u
 | P08: `tickets` family | 1 member (no lesson existed) | 2 members | 2 members |
 
 Findings that changed the plugin: the masked exit status (run 1), and container folders such as `src/` making unrelated entries "related" (run 2). The map-review notice also lacked its `[workbook]` prefix (run 2). In runs 2 and 3, Claude declined the map suggestions in this small project, as the wording allows.
+
+## Filmed take (9 Dec, 03:55 UTC, plugin `d53fc04`)
+
+All ten steps passed in one interactive Claude Code take on a virtual display (details and deviations: `recording-runbook.md` section 6; times: `demo/video/take-events.jsonl`). An earlier take was abandoned when a Claude Code dialog swallowed P04 (not a plugin fault).

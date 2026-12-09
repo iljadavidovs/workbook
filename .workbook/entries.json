@@ -1495,5 +1495,19 @@
     ],
     "id": "demo-harbor-pristine-recording-fdcc",
     "status": "active"
+  },
+  {
+    "kind": "lesson",
+    "text": "When driving Claude Code through tmux send-keys, escape a bare ; as \\; and switch off Claude Code's plugin recommendations first (lspRecommendationDisabled in ~/.claude.json).",
+    "why": "Take 1 of the demo lost P04: tmux read ; as a command separator, then a plugin-recommendation dialog swallowed the typed prompt.",
+    "who": "Claude",
+    "when": "2026-12-09T04:08:01Z",
+    "source": "conversation",
+    "paths": [
+      "demo/recording/**"
+    ],
+    "enforce": "inform",
+    "id": "when-driving-claude-code-c3fc",
+    "status": "active"
   }
 ]

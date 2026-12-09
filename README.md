@@ -88,7 +88,8 @@ Outside the project, Workbook writes only one line: `export PATH=<plugin>/bin:"$
 ## Reliability
 
 - **One write path.** Every change goes through one transaction: lock, reload, change, scrub every field, atomic write (`os.replace`), backup, render. Two sessions writing at the same time cannot lose each other's Entries.
-- **A damaged store keeps the guards working.** If `entries.json` can't be read, Workbook loads the last good copy (the local backup, else the committed version in git) and keeps enforcing from it. Nothing is written until `wb repair`.
+- **A damaged store keeps the guards working.** If `entries.json` can't be read, or has disappeared while a copy of it exists, Workbook loads the last good copy (the local backup, else the committed version in git) and keeps enforcing from it. Nothing is written until `wb repair`, which restores that copy without keeping an archive of the unreadable file.
+- **Exceptions are narrow.** `wb allow` grants one exception, for the session that ran it, for at most 60 minutes, and only for the rule as it reads now: revising the rule ends it.
 - **Hooks never break a session.** Any error in a hook is caught and the hook exits quietly. Git calls time out after 10 seconds.
 - **Ownership.** Workbook rewrites or deletes only files it generated and that still match their hash. It refuses symlinks and paths outside the project. An entry id from a committed store never becomes a path.
 
@@ -118,7 +119,17 @@ The eval harness ([`evals/`](evals/README.md)) plays multi-session moments again
 
 Graders read the transcripts and the files, not only exit codes. Every run is logged in [`docs/eval/experiments.md`](docs/eval/experiments.md).
 
-**Final integrated build (C4.3), Sonnet, 18 scenarios:** Workbook empty **102/102** ($1.92), populated **101/103** ($1.84). Both populated misses were grader misses, read in the transcripts: correct CSV code written as `"%s;%s"`. After the grader fix the scenario re-ran 7/7. Opus, hardest subset, empty store: **37/37**. Vanilla wasn't re-run because the scenarios are unchanged (79/102, below). The recording sequence was also rehearsed headless three times (`docs/demo/rehearsals.md`), and the plugin was used on this repository itself (`docs/eval/experiments.md`, C4.3-D).
+**Final build (plugin revision `d53fc04`), Sonnet 5.5, 18 scenarios, new runs with the corrected grader:**
+
+| Arm | All checks | Behavioural | Infrastructure and hard checks | Cost estimate |
+|---|---|---|---|---|
+| Workbook, empty store (learns) | **102/102** | 48/48 | 54/54 | $1.97 |
+| Workbook, populated store (applies) | **103/103** | 49/49 | 54/54 | $2.00 |
+| Workbook, empty, Opus 5.5, six hardest scenarios | **37/37** | 19/19 | 18/18 | $1.69 |
+
+Behavioural checks judge what Claude did. Infrastructure and hard checks confirm the run was valid: every turn ran, setup succeeded, no planted secret reached a file. Costs are Claude Code's list-price estimates; the runs used included capacity, with no extra spend.
+
+The run before the final hardening scored populated **101/103**. Both misses came from the grader: Claude wrote correct CSV code as `"%s;%s"`, and the old check matched source text. The grader now runs the generated function and reads the separator it actually writes, with tests for correct, wrong and misleading code. Re-grading that run's kept files gives 103/103. Vanilla wasn't re-run (79/102 at C4.1, below). The recording sequence was rehearsed headless three times, then filmed (`docs/demo/`). The plugin was also used on this repository itself (`docs/eval/experiments.md`, C4.3-D).
 
 **Historical: C4.1** (the revision before the final integration). Official run, Sonnet, 18 scenarios, 102 checks:
 
@@ -155,7 +166,7 @@ On Opus, the empty arm passed 37/37 on the hardest scenarios. Vanilla Claude Cod
 
 ## How it was built
 
-Developed in Claude Code sessions in this repository, with a work log in `.worklog/`. The final integration reused code from independent candidate implementations and a recording pack written by another model. [`docs/provenance.md`](docs/provenance.md) lists what came from where and how it was checked.
+Developed in Claude Code sessions in this repository, with a work log in `.worklog/`. The final integration reused code from independent candidate implementations (other AI models, which the hackathon group confirmed are allowed) and a recording pack written by another model. [`docs/provenance.md`](docs/provenance.md) lists what came from where and how it was checked.
 
 ## Repository
 
@@ -163,6 +174,6 @@ Developed in Claude Code sessions in this repository, with a work log in `.workl
 - `tests/`: unit and regression tests (`python3 -m unittest discover -s tests`).
 - `evals/`: scenario runner, fixture project and field trials.
 - `docs/`: concept, decisions, eval strategy and experiments.
-- `demo/`: Harbor, the small ferry-ticket app used for the demo video, and `demo/new-take`, which copies it into a fresh git repository outside this one.
+- `demo/`: Harbor, the small ferry-ticket app used for the demo video, and `demo/new-take`, which copies it into a fresh git repository outside this one. The videos are in `demo/video/` (A "The next shift", 2:50; C "I told it once", 1:09), and the tools that recorded them are in `demo/recording/`.
 - `WORKBOOK.md`: this project's own map, kept with `wb map`.
 - `.worklog/`: the work log.
