@@ -44,6 +44,18 @@ class Index:
         self.entries = [e for e in entries if e.get("status", "active") == "active"]
         self.families = {e["id"]: e for e in self.entries if e.get("kind") == "family"}
         self.fields = {e["id"]: fields(e, self.families) for e in self.entries}
+        self.explicit_terms = {e["id"]: words(" ".join(e.get("terms") or [])) for e in self.entries}
+        self.term_df = {}
+        self.claim_df = {}
+        self.n_claims = 0
+        for e in self.entries:
+            if e.get("kind") == "family":
+                continue
+            self.n_claims += 1
+            for w in self.explicit_terms[e["id"]]:
+                self.term_df[w] = self.term_df.get(w, 0) + 1
+            for w in set().union(*self.fields[e["id"]].values()):
+                self.claim_df[w] = self.claim_df.get(w, 0) + 1
         for e in self.entries:  # a family is found by what its members are about, too
             if e.get("part_of") in self.families:
                 f, m = self.fields[e["part_of"]], self.fields[e["id"]]
@@ -69,14 +81,32 @@ class Index:
                     strong.add(w)
         return total, matched, strong
 
-    def rank(self, query, candidates=None, limit=5):
+    def _single_term_ok(self, eid, w):
+        """Allow a single matched word only when it is an explicit `--terms` keyword on this entry,
+        at least 4 chars long, and specific across the store (prevents broad-tag noise)."""
+        if len(w) < 4 or w not in self.explicit_terms.get(eid, set()):
+            return False
+        tdf = self.term_df.get(w, 0)
+        if not tdf:
+            return False
+        n = max(self.n_claims, 1)
+        cdf = self.claim_df.get(w, tdf)
+        if n <= 3:
+            return tdf == 1 and cdf <= 1
+        return tdf <= max(1, n // 8) and math.log(1 + n / max(cdf, 1)) >= 1.5
+
+    def rank(self, query, candidates=None, limit=5, single_terms=True):
         """Entries meaningfully related to the query, best first: [(score, entry, matched words)].
-        Meaningful = two distinct words in common, at least one of them a term or path word, or three words."""
+        Meaningful = two distinct words in common (at least one term/path), three words, or (when
+        `single_terms=True`) one high-specificity explicit `--terms` keyword."""
         q = words(query) - GENERIC
         out = []
         for e in self.entries if candidates is None else candidates:
             s, matched, strong = self.score(e, q)
-            if (strong and len(matched) >= 2) or len(strong) >= 2 or len(matched) >= 3:
+            hit = (strong and len(matched) >= 2) or len(strong) >= 2 or len(matched) >= 3
+            if not hit and single_terms and len(matched) == 1:
+                hit = self._single_term_ok(e["id"], next(iter(matched)))
+            if hit:
                 s *= 0.8 if e.get("kind") == "family" else 1  # the specific entry before the subject that holds it
                 out.append((round(s, 2), e, sorted(matched)))
         out.sort(key=lambda x: -x[0])

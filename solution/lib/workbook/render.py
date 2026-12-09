@@ -12,29 +12,54 @@ import os
 import re
 from pathlib import Path
 
-from .core import is_glob, safe_id
+from .core import inside, is_glob, safe_id
 
 BEGIN, END = "<!-- workbook:begin -->", "<!-- workbook:end -->"
 KIND_ORDER = {"constraint": 0, "rule": 1, "decision": 2, "command": 3, "lesson": 4}
 HEADER = "## Workbook (kept by the workbook plugin from what was agreed here: change with `wb`, not by hand)"
 
 
+MARKER = "<!-- Kept by the workbook plugin"
+
+
+def _oneline(text):
+    """Sanitize a rendered single-line field: no newlines, control/non-printable characters, managed-block
+    markers, code fences, or spoofed plugin ownership markers can escape into rendered Markdown."""
+    s = " ".join(str(text if text is not None else "").split())
+    s = "".join(c for c in s if c.isprintable() or c == " ")
+    s = s.replace(BEGIN, "[workbook:begin]").replace(END, "[workbook:end]")
+    s = s.replace("```", "` ` `").replace("~~~", "~ ~ ~")
+    return s.replace(MARKER, "[workbook:kept-by]")
+
+
+def _bare(text):
+    """A one-line value safe inside an inline code span."""
+    return _oneline(text).replace("`", "'")
+
+
+def _code(text):
+    return f"`{_bare(text)}`"
+
+
 def until_text(e):
-    u = e.get("until") or {}
+    u = e.get("until")
+    if not isinstance(u, dict):
+        return ""
     if u.get("merged"):
-        return f" Until branch `{u['merged']}` is merged."
+        return f" Until branch {_code(u['merged'])} is merged."
     if u.get("date"):
-        return f" Until {u['date']}."
+        return f" Until {_bare(u['date'])}."
     if u.get("gone"):
-        return f" Until `{u['gone']}` is gone."
+        return f" Until {_code(u['gone'])} is gone."
     return ""
 
 
 def entry_line(e):
-    why = f" Why: {e['why'].rstrip('.')}." if e.get("why") else ""
-    meta = ", ".join(x for x in (e.get("who"), (e.get("when") or "")[:10], f"`{e['id']}`") if x)
+    why = f" Why: {_oneline(e['why']).rstrip('.')}." if e.get("why") else ""
+    meta = ", ".join(x for x in (_oneline(e.get("who")), _oneline(e.get("when"))[:10],
+                                 _code(e["id"]) if e.get("id") else "") if x)
     block = " Enforced: edits here are blocked." if e.get("no_edit") and e.get("enforce") == "block" else ""
-    text = e["text"].rstrip()
+    text = _oneline(e.get("text", "")).rstrip()
     text += "" if text.endswith((".", "!", "?", ":")) or not why else "."
     return f"- {text}{why}{until_text(e)}{block} ({meta})"
 
@@ -51,13 +76,15 @@ def scoped_index(entries):
     like 'what are our rules?' would otherwise miss them (field trial)."""
     counts = {}
     for e in entries:
-        key = ", ".join(e["paths"])
+        key = ", ".join(_bare(p) for p in (e.get("paths") or []))
+        if not key:
+            continue
         n, blocked = counts.get(key, (0, False))
         counts[key] = (n + 1, blocked or (e.get("no_edit") and e.get("enforce") == "block"))
     if not counts:
         return []
     items = sorted(counts.items(), key=lambda kv: (not kv[1][1], kv[0]))  # blocked scopes first
-    parts = [f"`{k}` ({n}{', edits blocked' if b else ''})" for k, (n, b) in items[:INDEX_MAX]]
+    parts = [f"{_code(k)} ({n}{', edits blocked' if b else ''})" for k, (n, b) in items[:INDEX_MAX]]
     more = f" and {len(items) - INDEX_MAX} more" if len(items) > INDEX_MAX else ""
     return ["- Rules for some paths load when you work there; `wb list` shows them all: " + ", ".join(parts) + more + "."]
 
@@ -67,10 +94,10 @@ def family_lines(families, members):
     the task touches the subject (progressive disclosure: the summary costs one line, however big the family)."""
     out = []
     for f in sorted(families, key=lambda f: f["id"]):
-        ids = [m["id"] for m in members if m.get("part_of") == f["id"]]
-        listed = ", ".join(f"`{i}`" for i in ids[:6]) + (f" and {len(ids) - 6} more" if len(ids) > 6 else "")
-        tail = f" Entries: {listed}; read them with `wb show {f['id']}` before working on this." if ids else ""
-        out.append(f"- {f['text'].rstrip('.')}. (family `{f['id']}`){tail}")
+        ids = [_bare(m["id"]) for m in members if m.get("part_of") == f["id"]]
+        listed = ", ".join(_code(i) for i in ids[:6]) + (f" and {len(ids) - 6} more" if len(ids) > 6 else "")
+        tail = f" Entries: {listed}; read them with `wb show {_bare(f['id'])}` before working on this." if ids else ""
+        out.append(f"- {_oneline(f['text']).rstrip('.')}. (family {_code(f['id'])}){tail}")
     return out
 
 
@@ -97,11 +124,12 @@ def _digest(body):
 
 def rule_file_text(e):
     """A generated rule file: its marker carries a hash of the rest, so an edited copy is no longer ours."""
+    paths = [_bare(p) for p in (e.get("paths") or [])] or [""]
     globs = []
-    for p in e["paths"]:
+    for p in paths:
         globs += [p] if is_glob(p) else [p, p.rstrip("/") + "/**"]  # a bare name: the file, or the folder's contents
     front = "---\npaths:\n" + "\n".join(f"  - {json.dumps(g)}" for g in dict.fromkeys(globs)) + "\n---\n"
-    body = f"# Workbook rule for {', '.join(e['paths'])}\n\n{entry_line(e)}\n"
+    body = f"# Workbook rule for {', '.join(paths)}\n\n{entry_line(e)}\n"
     return front + f"<!-- Kept by the workbook plugin; change with `wb`. sha:{_digest(front + body)} -->\n" + body
 
 
@@ -121,17 +149,6 @@ def owned(path, known=()):
     if not m:
         return LEGACY_MARK in text and path.name[len("workbook-"):-len(".md")] in known
     return bool(m) and _digest(text[:m.start()] + text[m.end():]) == m.group(1)
-
-
-def inside(root, path):
-    """The path, with every link resolved, is inside the project, and is not itself a link."""
-    try:
-        if Path(path).is_symlink():
-            return False
-        Path(path).resolve().relative_to(Path(root).resolve())
-        return True
-    except (ValueError, OSError):
-        return False
 
 
 def find_block(text):
@@ -174,7 +191,7 @@ def render(wb):
     active = wb.active()
     claude_md = wb.root / "CLAUDE.md"
     block = block_text([e for e in active if not e.get("paths")], [e for e in active if e.get("paths")])
-    if claude_md.exists() and (not inside(wb.root, claude_md) or orphan_marker(claude_md.read_text(errors="ignore"))):
+    if claude_md.is_symlink() or (claude_md.exists() and (not inside(wb.root, claude_md) or orphan_marker(claude_md.read_text(errors="ignore")))):
         skipped.append("CLAUDE.md")
     else:
         current = claude_md.read_text() if claude_md.exists() else ""
@@ -207,17 +224,29 @@ def render(wb):
     if rules_dir.is_dir():
         for old in rules_dir.glob("workbook-*.md"):
             if old.name not in wanted and owned(old, known):
-                old.unlink()
+                try:
+                    old.unlink()
+                except OSError:
+                    skipped.append(str(old.relative_to(wb.root)))
+                    continue
                 changed.append(str(old.relative_to(wb.root)))
     for name, text in wanted.items():
         path = rules_dir / name
         if path.parent != rules_dir:
             continue
-        if path.exists() and path.read_text() == text:
+        if path.is_symlink():
+            skipped.append(f".claude/rules/{name}")
             continue
-        if path.exists() and not owned(path, known):
-            skipped.append(f".claude/rules/{name}")  # someone edited it, or it is theirs: leave it
-            continue
+        if path.exists():
+            try:
+                if path.read_text() == text:
+                    continue
+            except OSError:
+                skipped.append(f".claude/rules/{name}")
+                continue
+            if not owned(path, known):
+                skipped.append(f".claude/rules/{name}")  # someone edited it, or it is theirs: leave it
+                continue
         atomic_write(path, text)
         changed.append(f".claude/rules/{name}")
     if skipped:
@@ -244,10 +273,13 @@ def imports(path, root, depth=0, seen=None):
         if fenced:
             continue
         for ref in IMPORT.findall(re.sub(r"`[^`]*`", "", line)):
-            target = (path.parent / ref).resolve()
+            cand = path.parent / ref
+            if cand.is_symlink() or not inside(root, cand):
+                continue  # never follow a symlinked or escaping @-import
             try:
+                target = cand.resolve()
                 target.relative_to(Path(root).resolve())
-            except ValueError:
+            except (ValueError, OSError):
                 continue  # only the project's own files
             if target.is_file() and target not in seen:
                 seen.add(target)

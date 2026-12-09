@@ -6,6 +6,7 @@ enforce a recorded rule. Claude, with the full conversation in view, does the re
 Nothing is injected when nothing is relevant. Any internal error is swallowed: a memory plugin must
 never break the session.
 """
+import hashlib
 import json
 import os
 import re
@@ -15,9 +16,9 @@ import sys
 from . import lifecycle
 from pathlib import Path
 
-from .core import BLOCK_AFTER_VIOLATIONS, WRITE_TOOLS, Workbook, now, path_matches, relpath
+from .core import BLOCK_AFTER_VIOLATIONS, WRITE_TOOLS, Workbook, case_insensitive, now, path_matches, relpath
 from .render import render
-from .scrub import command_template, scrub_tree
+from .scrub import command_template, error_category, scrub_tree
 
 CUE = re.compile(
     r"\b(?:decid(?:e|ed|ing)|decision|agreed|from now on|going forward|for the record|remember|note for|"
@@ -72,15 +73,19 @@ def only_reads(command):
 
 
 def trace(event, **fields):
-    """Optional debugging trace (only when WORKBOOK_TRACE names a file): scrubbed with the project's own secrets."""
+    """Optional debugging trace (only when WORKBOOK_TRACE names a file): scrubbed as a Python structure
+    before JSON serialization so escaped quotes cannot hide secrets."""
     path = os.environ.get("WORKBOOK_TRACE")
     if not path:
         return
     try:
         from .core import project_root
-        from .scrub import scrub
-        line = scrub(json.dumps({"t": now(), "event": event, **fields}, ensure_ascii=False), project_root())[0]
-        with open(path, "a") as fh:
+        p = Path(path)
+        if p.is_symlink():
+            return
+        record, _ = scrub_tree({"t": now(), "event": event, **fields}, project_root())
+        line = json.dumps(record, ensure_ascii=False)
+        with open(p, "a") as fh:
             fh.write(line + "\n")
     except OSError:
         pass
@@ -176,7 +181,8 @@ def prompt_submit(inp, wb):
     found = discover(inp, wb, prompt)
     cue = cue_in(prompt)
     if cue:
-        wb.journal("cue", session=inp.get("session_id", ""), prompt=prompt)  # scrubbed whole, then clipped
+        # Data minimization: never persist raw user prompts to disk; Claude already holds the turn in context.
+        wb.journal("cue", session=inp.get("session_id", ""))
     text = "\n\n".join(x for x in (found, PROMPT_CUE if cue else "") if x)
     trace("UserPromptSubmit", cue=cue, discovered=bool(found), injected=len(text))
     return context("UserPromptSubmit", text) if text else None
@@ -189,15 +195,91 @@ def prompt_submit(inp, wb):
 # mv/rm/checkout/restore, common formatters. Scripts and interpreters that write files are not visible to a hook:
 # the native permission system and sandbox are the security boundary, this guard keeps recorded rules.
 WRAPPERS = {"sudo", "command", "env", "nice", "time", "nohup", "xargs", "npx", "uvx", "pnpm", "yarn", "bunx"}
+WRAPPER_OPTS = {
+    "sudo": {"-u", "--user", "-g", "--group", "-p", "--prompt", "-C", "--close-from", "-D", "--chdir",
+             "-h", "--host", "-r", "--role", "-t", "--type"},
+    "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
+    "nice": {"-n", "--adjustment"},
+    "time": {"-f", "--format", "-o", "--output"},
+    "xargs": {"-n", "--max-args", "-I", "--replace", "-P", "--max-procs", "-d", "--delimiter", "-L", "--max-lines",
+              "-s", "--max-chars", "-a", "--arg-file"},
+    "command": set(), "builtin": set(), "exec": set(), "nohup": set(),
+}
+KEYWORDS = {"then", "else", "do", "elif", "if", "while", "until", "!", "{", "}", "(", ")", "fi", "done", "esac"}
+TARGET_OPTS = ("-t", "--target-directory")
 ALL_ARGS = {"rm", "rmdir", "unlink", "shred", "truncate", "touch", "tee", "chmod", "chown"}
 FORMATTERS = {"black", "isort", "autopep8", "yapf", "prettier", "eslint", "gofmt", "goimports", "rustfmt",
               "clang-format", "ruff", "autoflake", "dos2unix", "standard"}
 REDIRECT = re.compile(r"^(?:\d|&)?>>?\|?(.*)$")
 
 
+def _strip_parens(words):
+    """Drop unmatched or whole-command subshell parens left by splitting `(cd x && cp a b)` or `(cmd ...)`."""
+    words = list(words)
+    opens = sum(w.count("(") for w in words)
+    closes = sum(w.count(")") for w in words)
+    whole = (opens == closes and opens > 0 and words and words[0].startswith("(") and words[-1].endswith(")"))
+    if words and words[0].startswith("(") and (opens > closes or whole):
+        while words and words[0].startswith("("):
+            words[0] = words[0][1:]
+            if not words[0]:
+                words.pop(0)
+    if words and words[-1].endswith(")") and (closes > opens or whole):
+        while words and words[-1].endswith(")"):
+            words[-1] = words[-1][:-1]
+            if not words[-1]:
+                words.pop()
+    return words
+
+
+def _program_index(words):
+    """Index of the executed program in a shell segment: skips `VAR=val`, shell keywords, wrappers with
+    their flags (`env -i`, `env -u FOO`, `nice -n 5`, `sudo -u root`), and `python3 .../wb`.
+    Query invocations like `command -v wb` stop at `command` so they are not treated as running `wb`."""
+    i, n = 0, len(words)
+    while i < n:
+        w = words[i]
+        base = os.path.basename(w)
+        if re.match(r"^[A-Za-z_]\w*=", w) or w in KEYWORDS:
+            i += 1
+        elif (base in ("python", "python3", "py") and i + 1 < n
+              and re.fullmatch(r"wb(?:\.py)?", os.path.basename(words[i + 1]))):
+            i += 1
+        elif base == "command" and i + 1 < n and words[i + 1] in ("-v", "-V"):
+            break
+        elif base in WRAPPERS:
+            i += 1
+            opts = WRAPPER_OPTS.get(base, set())
+            while i < n and (words[i].startswith("-") or re.match(r"^[A-Za-z_]\w*=", words[i])):
+                if words[i] == "--":
+                    i += 1
+                    break
+                if re.match(r"^[A-Za-z_]\w*=", words[i]):
+                    i += 1
+                else:
+                    i += 2 if words[i] in opts else 1
+        else:
+            break
+    return i
+
+
+def _target_dir(args, short_t=True):
+    """Directory passed via `-t DIR`, `--target-directory=DIR`, `-t=DIR`, or `-tDIR`.
+    Set `short_t=False` for `rsync`, where `-t` means preserve modification times."""
+    for k, w in enumerate(args):
+        if w == "--target-directory" or (short_t and w == "-t"):
+            return args[k + 1] if k + 1 < len(args) else None
+        if w.startswith("--target-directory=") or (short_t and w.startswith("-t=")):
+            return w.split("=", 1)[1] or None
+        if short_t and w.startswith("-t") and not w.startswith("--") and len(w) > 2:
+            return w[2:] or None
+    return None
+
+
 def _segment_targets(words):
     """(path, is_dir_hint) pairs a single shell command writes."""
     out, rest = [], []
+    words = _strip_parens(words)
     i = 0
     while i < len(words):  # redirections first: `> file`, `>>file`, `2> log`
         m = REDIRECT.match(words[i])
@@ -209,8 +291,9 @@ def _segment_targets(words):
             continue
         rest.append(words[i])
         i += 1
-    while rest and (re.match(r"^[A-Za-z_]\w*=", rest[0]) or os.path.basename(rest[0]) in WRAPPERS):
-        rest = rest[1:]
+    rest = rest[_program_index(rest):]
+    if not rest:
+        return out
     if rest[:2] in (["python", "-m"], ["python3", "-m"]):
         rest = rest[2:]
     if not rest:
@@ -219,10 +302,10 @@ def _segment_targets(words):
     flags = [w for w in args if w.startswith("-")]
     plain = [w for w in args if not w.startswith("-")]
     if prog in ("cp", "install", "rsync", "ln"):
-        tdir = next((args[k + 1] for k, w in enumerate(args[:-1]) if w in ("-t", "--target-directory")), None)
+        tdir = _target_dir(args, short_t=(prog != "rsync"))
         out += [tdir] if tdir else plain[-1:]
     elif prog == "mv":
-        tdir = next((args[k + 1] for k, w in enumerate(args[:-1]) if w in ("-t", "--target-directory")), None)
+        tdir = _target_dir(args)
         out += plain + ([tdir] if tdir else [])  # a move changes its sources too
     elif prog in ALL_ARGS:
         out += plain
@@ -253,42 +336,57 @@ def write_targets(tool, tool_input, root, cwd=None):
     """[(project-relative path, is_dir)] this tool call would write. Shell paths follow the session cwd and `cd`;
     links are resolved (a link into a protected folder writes there)."""
     if tool in WRITE_TOOLS:
-        rel = relpath(tool_input.get("file_path") or tool_input.get("notebook_path") or "", root)
+        raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+        rel = relpath(raw, root, cwd)
         return [(rel, False)] if rel else []
     if tool != "Bash":
         return []
     targets, base = [], str(cwd or root)
-    for seg in re.split(r"&&|\|\||;|\||\n", tool_input.get("command", "")):
+    for seg in re.split(r"&&|\|\||;|\||\n|\$\(|`", tool_input.get("command", "") or ""):
         try:
             words = shlex.split(seg, comments=True)
         except ValueError:
             words = seg.split()
+        words = _strip_parens(words)
         if not words:
             continue
-        if words[0] == "cd" and len(words) > 1:
-            base = os.path.normpath(os.path.join(base, os.path.expanduser(words[1])))
+        pidx = _program_index(words)
+        if pidx < len(words) and words[pidx] == "cd" and len(words) > pidx + 1:
+            base = os.path.normpath(os.path.join(base, os.path.expanduser(words[pidx + 1])))
             continue
         for t in _segment_targets(words):
             full = os.path.normpath(os.path.join(base, os.path.expanduser(t)))
             if not os.path.isabs(full):
                 continue
-            rel = relpath(full, root)
+            rel = relpath(full, root, base)
             rel = "" if rel == "." else rel
-            inside = rel or os.path.realpath(full) == os.path.realpath(str(root))
-            if inside:
+            in_proj = rel or os.path.realpath(full) == os.path.realpath(str(root))
+            if in_proj:
                 targets.append((rel, t.endswith("/") or os.path.isdir(full)))
     return targets
 
 
-def applies(e, targets):
+def applies(e, targets, ci=False):
     """The first target under the entry's paths, or None."""
-    return next((t for t, d in targets if path_matches(t, e.get("paths"), is_dir=d)), None)
+    return next((t for t, d in targets if path_matches(t, e.get("paths"), is_dir=d, ci=ci)), None)
 
 
 def wb_runs(command, sub):
-    """Is `wb <sub>` run by this command (at a command position, not merely mentioned in text)?"""
-    return [seg for seg in re.split(r"&&|\|\||;|\||\n|\$\(", command)
-            if re.match(r"\s*(?:[\w./-]*/)?wb\s+" + sub + r"\b", seg)]
+    """Normalized `wb <sub> ...` invocations in command position (wrappers, `VAR=val`, shell keywords
+    `then`/`else`/`do`/`elif`, quoted paths and `python3 .../wb` are folded; echoed text never matches)."""
+    out = []
+    for seg in re.split(r"&&|\|\||;|\||\n|\$\(|`", command or ""):
+        try:
+            words = shlex.split(seg.strip())
+        except ValueError:
+            words = seg.split()
+        words = _strip_parens(words)
+        i = _program_index(words)
+        if i >= len(words) or not re.fullmatch(r"wb(?:\.py)?", os.path.basename(words[i])):
+            continue
+        if len(words) > i + 1 and re.fullmatch(sub, words[i + 1]):
+            out.append(" ".join(shlex.quote(w) for w in words[i:]))
+    return out
 
 
 def allow_ids_in(command):
@@ -329,12 +427,20 @@ def allowed_ids(wb, session=""):
     return out
 
 
-def guards_hit(wb, targets, allowed=()):
-    return [(e, t) for e in wb.active() if e.get("no_edit") and e.get("paths") and e["id"] not in allowed
-            for t in [applies(e, targets)] if t is not None]
+def guards_hit(wb, targets, allowed=(), ci=False):
+    hits = []
+    for e in wb.active():
+        try:
+            if e.get("no_edit") and e.get("paths") and e.get("id") not in allowed:
+                t = applies(e, targets, ci)
+                if t is not None:
+                    hits.append((e, t))
+        except Exception as exc:
+            trace("error", handler="guards_hit", id=str(e.get("id"))[:80], error=repr(exc)[:200])
+    return hits
 
 
-def briefing(inp, wb, targets):
+def briefing(inp, wb, targets, ci=False):
     """First write this session under a scoped rule's paths: show the rule at the moment it matters. Native path
     rules only load on reads; a heredoc or a new file can miss them.
     - A rule that forbids touching the files (--no-edit): stop once, before anything is written.
@@ -343,21 +449,34 @@ def briefing(inp, wb, targets):
     session = inp.get("session_id", "")
     briefed = {ev.get("id") for ev in wb.read_journal() if ev.get("kind") == "briefed" and ev.get("session") == session}
     allowed = allowed_ids(wb, session)
-    due = [(e, t) for e in wb.active() if e.get("paths") and e["id"] not in briefed and e.get("enforce") != "block"
-           and e["id"] not in allowed for t in [applies(e, targets)] if t is not None]
+    due = []
+    for e in wb.active():
+        try:
+            if (e.get("paths") and e.get("id") not in briefed and e.get("enforce") != "block"
+                    and e.get("id") not in allowed):
+                t = applies(e, targets, ci)
+                if t is not None:
+                    due.append((e, t))
+        except Exception as exc:
+            trace("error", handler="briefing", id=str(e.get("id"))[:80], error=repr(exc)[:200])
     if not due:
         return None
     seen, lines, stop = set(), [], False
     for e, t in due:
-        if e["id"] in seen:
+        if e.get("id") in seen:
             continue
-        seen.add(e["id"])
+        seen.add(e.get("id"))
         stop = stop or bool(e.get("no_edit"))
-        wb.journal("briefed", session=session, id=e["id"])
-        lines.append(f"- {e['text']}" + (f" Why: {e['why']}" if e.get("why") else "")
-                     + f" (`{e['id']}`, {', '.join(e['paths'])})")
+        wb.journal("briefed", session=session, id=e.get("id"))
+        try:
+            lines.append(f"- {e.get('text', '')}" + (f" Why: {e['why']}" if e.get("why") else "")
+                         + f" (`{e.get('id')}`, {', '.join(e.get('paths') or [])})")
+        except Exception as exc:
+            trace("error", handler="briefing-line", id=str(e.get("id"))[:80], error=repr(exc)[:200])
+    if not lines:
+        return None
     where = due[0][1] or "the project folder"
-    exception = (f"If they explicitly ask for an exception, run `wb allow {due[0][0]['id']} --why \"<their words>\"`; "
+    exception = (f"If they explicitly ask for an exception, run `wb allow {due[0][0].get('id')} --why \"<their words>\"`; "
                  "the rule stays.")
     if not stop:
         note = (f"[workbook] {where} is covered by this project rule (shown once per session):\n" + "\n".join(lines)
@@ -373,13 +492,16 @@ def briefing(inp, wb, targets):
                                    "permissionDecisionReason": reason}}
 
 
-def note_applied(inp, wb, targets):
+def note_applied(inp, wb, targets, ci=False):
     """Journal, once per session, each scoped rule that this write falls under (usage is review evidence only)."""
     session = inp.get("session_id", "")
     done = {ev.get("id") for ev in wb.read_journal() if ev.get("kind") == "applied" and ev.get("session") == session}
     for e in wb.active():
-        if e.get("paths") and e["id"] not in done and applies(e, targets) is not None:
-            wb.journal("applied", session=session, id=e["id"])
+        try:
+            if e.get("paths") and e.get("id") not in done and applies(e, targets, ci) is not None:
+                wb.journal("applied", session=session, id=e.get("id"))
+        except Exception as exc:
+            trace("error", handler="note_applied", id=str(e.get("id"))[:80], error=repr(exc)[:200])
 
 
 def pre_tool(inp, wb):
@@ -387,23 +509,34 @@ def pre_tool(inp, wb):
     targets = write_targets(inp.get("tool_name", ""), inp.get("tool_input") or {}, wb.root, inp.get("cwd"))
     if not targets:
         return None
+    ci = case_insensitive(wb.root)
     # A condition may have been met mid-session (a merge, a deleted file): check the rules this call touches.
-    touched = [e for e in wb.active() if e.get("until") and e.get("paths") and applies(e, targets) is not None]
+    touched = []
+    for e in wb.active():
+        try:
+            if e.get("until") and e.get("paths") and applies(e, targets, ci) is not None:
+                touched.append(e)
+        except Exception as exc:
+            trace("error", handler="pre-tool touch", id=str(e.get("id"))[:80], error=repr(exc)[:200])
     if touched and not wb.damaged:
         try:
             lifecycle.expire(wb, touched)
         except Exception as exc:  # the guard decision below must still be made (fail closed, not open)
             trace("error", handler="pre-tool expire", error=repr(exc)[:200])
-    note_applied(inp, wb, targets)
+    note_applied(inp, wb, targets, ci)
     session = inp.get("session_id", "")
     allowed = allowed_ids(wb, session)
     for e in wb.active():
-        if e["id"] in allowed and e.get("paths") and applies(e, targets) is not None:
-            wb.journal("exception-used", id=e["id"], target=applies(e, targets), session=session)
-            trace("PreToolUse", decision="allowed-exception", id=e["id"])
-    hits = guards_hit(wb, targets, allowed)
+        try:
+            t = applies(e, targets, ci) if e.get("paths") else None
+            if e.get("id") in allowed and t is not None:
+                wb.journal("exception-used", id=e.get("id"), target=t, session=session)
+                trace("PreToolUse", decision="allowed-exception", id=e.get("id"))
+        except Exception as exc:
+            trace("error", handler="pre-tool exception", id=str(e.get("id"))[:80], error=repr(exc)[:200])
+    hits = guards_hit(wb, targets, allowed, ci)
     if not any(e.get("enforce") == "block" for e, _ in hits):
-        brief = briefing(inp, wb, targets)
+        brief = briefing(inp, wb, targets, ci)
         if brief:
             return brief
     if not hits:
@@ -431,7 +564,6 @@ def call_key(inp):
     """One tool call, however many hooks see it: its tool_use_id, else a hash of what it does."""
     if inp.get("tool_use_id"):
         return inp["tool_use_id"]
-    import hashlib
     raw = json.dumps([inp.get("session_id"), inp.get("tool_name"), inp.get("tool_input")], sort_keys=True)
     return hashlib.sha1(raw.encode()).hexdigest()[:16]
 
@@ -442,8 +574,9 @@ def count_violations(inp, wb):
     targets = write_targets(inp.get("tool_name", ""), inp.get("tool_input") or {}, wb.root, inp.get("cwd"))
     if not targets or wb.damaged:
         return None
+    ci = case_insensitive(wb.root)
     session, key = inp.get("session_id", ""), call_key(inp)
-    hits = [(e, t) for e, t in guards_hit(wb, targets, allowed_ids(wb, session)) if e.get("enforce") != "block"]
+    hits = [(e, t) for e, t in guards_hit(wb, targets, allowed_ids(wb, session), ci) if e.get("enforce") != "block"]
     if not hits:
         return None
     counted = {(ev.get("id"), ev.get("call")) for ev in wb.read_journal() if ev.get("kind") == "violation"}
@@ -453,7 +586,8 @@ def count_violations(inp, wb):
             e = wb.get(e0["id"], active=True)
             if not e or (e["id"], key) in counted or e.get("enforce") == "block":
                 continue
-            e["violations"] = e.get("violations", 0) + 1
+            n = e.get("violations", 0)
+            e["violations"] = (n if isinstance(n, int) and not isinstance(n, bool) else 0) + 1
             wb.journal("violation", id=e["id"], target=t, call=key, session=session)
             if e["violations"] >= BLOCK_AFTER_VIOLATIONS:
                 e["enforce"] = "block"
@@ -469,29 +603,26 @@ def lifecycle_hint(e):
         return f" It ends by itself once branch `{u['merged']}` is merged."
     if u.get("date"):
         return f" It ends by itself on {u['date']}."
+    if u.get("gone"):
+        return f" It ends by itself once `{u['gone']}` is gone."
     return ""
 
 
 # ---------- failures ----------
 
-def signature(error_text):
-    """The line that says what went wrong (an error line, else the last line), not the whole output."""
-    lines = [x.strip() for x in str(error_text).splitlines() if x.strip()]
-    hits = [x for x in lines if FAILED_OUTPUT.search(x)]
-    return ((hits or lines or [""])[-1])[:200]
-
-
 def on_failure(inp, wb, error_text):
-    """Journal a sanitized template of the command (program, subcommands, flags, paths; values as placeholders) and
-    the error's signature line, never the raw command or output. Same template twice in a session: one cue."""
+    """Journal only a strict allowlisted command skeleton, its hash and a fixed error category: never raw
+    commands, arbitrary arguments or raw error output. Same template twice in a session: one cue."""
     session = inp.get("session_id", "")
-    # Scrubbed together: a value the command marks as secret (`--token abc...`) is removed from the error too.
-    command, error_text = scrub_tree([(inp.get("tool_input") or {}).get("command", ""), str(error_text)], wb.root)[0]
-    template = command_template(command, wb.root)
-    first_time = not any(ev.get("kind") == "failure" and ev.get("session") == session and ev.get("command") == template
+    raw_cmd = (inp.get("tool_input") or {}).get("command", "")
+    template = command_template(raw_cmd, wb.root)
+    cmd_hash = hashlib.sha256(template.encode()).hexdigest()[:12]
+    err_cat = error_category(error_text)
+    first_time = not any(ev.get("kind") == "failure" and ev.get("session") == session
+                         and (ev.get("cmd_hash") == cmd_hash or ev.get("command") == template)
                          for ev in wb.read_journal())
-    wb.journal("failure", session=session, command=template, error=signature(error_text))
-    trace("ToolFailure", command=template, injected=len(FAILURE_CUE) if first_time else 0)
+    wb.journal("failure", session=session, command=template, cmd_hash=cmd_hash, error=err_cat)
+    trace("ToolFailure", command=template, error=err_cat, injected=len(FAILURE_CUE) if first_time else 0)
     if first_time:
         return context(inp.get("hook_event_name", "PostToolUseFailure"), FAILURE_CUE)
     return None
@@ -518,6 +649,38 @@ def _output(inp):
     return resp if isinstance(resp, str) else f"{resp.get('stdout', '')}\n{resp.get('stderr', '')}"
 
 
+GRANT_NONCE = re.compile(r"\[grant:([0-9a-f]{16})\]")
+PENDING_SECONDS = 60
+
+
+def _pending_grant(wb, output, eid):
+    """Unconsumed `pending-grant` written by `wb allow` for `eid` within PENDING_SECONDS whose nonce
+    also appears in the command's own stdout. Spoofed echo text without a matching pending-grant fails."""
+    from datetime import datetime, timedelta, timezone
+    nonces = set(GRANT_NONCE.findall(output or ""))
+    if not nonces:
+        return None
+    events = wb.read_journal()
+    consumed = {ev.get("nonce") for ev in events if ev.get("kind") == "granted" and ev.get("nonce")}
+    now_dt, best = datetime.now(timezone.utc), None
+    for ev in events:
+        if (ev.get("kind") != "pending-grant" or ev.get("id") != eid
+                or ev.get("nonce") not in nonces or ev.get("nonce") in consumed):
+            continue
+        try:
+            ts = datetime.fromisoformat(str(ev.get("t", "")).replace("Z", "+00:00"))
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+            age = now_dt - ts
+        except (TypeError, ValueError):
+            continue
+        if age < timedelta(seconds=-5) or age > timedelta(seconds=PENDING_SECONDS):
+            continue
+        if best is None or ev.get("t", "") > best.get("t", ""):
+            best = ev
+    return best
+
+
 def post_tool(inp, wb):
     """After a tool call ran: count violations, bind `wb allow` grants to this session, notice settled moments and
     failures hidden behind a pipe (`cmd | tail` exits 0)."""
@@ -527,10 +690,12 @@ def post_tool(inp, wb):
     command = (inp.get("tool_input") or {}).get("command", "").strip()
     output = _output(inp)
     session = inp.get("session_id", "")
-    for eid in allow_ids_in(command):
+    for eid in dict.fromkeys(allow_ids_in(command)):
         m = re.search(r"Exception for `" + re.escape(eid) + r"` in this session for the next (\d+) minutes", output)
-        if m and session:
-            wb.journal("granted", id=eid, session=session, minutes=int(m.group(1)), call=call_key(inp))
+        pending = _pending_grant(wb, output, eid) if (m and session) else None
+        if pending and session:
+            wb.journal("granted", id=eid, session=session, minutes=pending.get("minutes") or int(m.group(1)),
+                       why=pending.get("why", ""), nonce=pending.get("nonce"), call=call_key(inp))
     if is_wb_record(inp):
         wb.journal("settled", session=session)
         return notes
@@ -558,14 +723,15 @@ def stop(inp, wb):
         return None
     wb.journal("reviewed", session=session)
     items = []
-    for ev in pending[-5:]:
-        if ev["kind"] == "cue":
-            items.append(f"- The user said: \"{ev.get('prompt', '')[:200]}\"")
-        else:
-            items.append(f"- This failed: `{ev.get('command', '')[:150]}` ({ev.get('error', '')[:120]})")
+    cue_count = sum(1 for ev in pending if ev["kind"] == "cue")
+    if cue_count:
+        items.append("- A user message in this turn sounded like a durable decision, rule, constraint or correction.")
+    for ev in [x for x in pending if x["kind"] == "failure"][-4:]:
+        items.append(f"- A command failed: `{ev.get('command', '')[:150]}` ({ev.get('error', 'nonzero_exit')})")
     reason = ("[workbook] Before you finish: this turn had moments worth keeping for future sessions, and nothing "
-              "was recorded yet.\n" + "\n".join(items) + "\nIf one of them is a durable decision, rule, constraint or "
-              "lesson about how this project works, record it now:\n  " + RECORD_HOWTO +
+              "was recorded yet.\n" + "\n".join(items) + "\nLook back at this turn in our conversation. If something "
+              "is a durable decision, rule, constraint or lesson about how this project works, record it now (using "
+              "symbolic references like `$VAR_NAME` instead of secret values):\n  " + RECORD_HOWTO +
               "\nIf none is worth keeping, end your turn now without writing anything more; your answer above stands.")
     trace("Stop", decision="block", pending=len(pending), injected=len(reason))
     return {"decision": "block", "reason": reason}

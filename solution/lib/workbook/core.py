@@ -11,10 +11,11 @@ import os
 import re
 import subprocess
 import tempfile
+import unicodedata
 from contextlib import contextmanager
 from pathlib import Path
 
-from .scrub import scrub, scrub_tree
+from .scrub import inspect_tree, scrub, scrub_tree
 
 STORE_DIR = ".workbook"
 KINDS = ("decision", "rule", "constraint", "lesson", "command")
@@ -56,18 +57,66 @@ def git_ok(root, *args):
         return False
 
 
-def relpath(path, root):
-    """A project-relative path with forward slashes ('' if outside the project)."""
+_CI_CACHE = {}
+
+
+def case_insensitive(path):
+    """Is the volume holding `path` case-insensitive (macOS APFS is, Linux ext4 is not)? Cached per resolved root."""
+    try:
+        probe = Path(path).resolve()
+    except (OSError, RuntimeError):
+        return False
+    key = str(probe)
+    if key in _CI_CACHE:
+        return _CI_CACHE[key]
+    found = False
+    for _ in range(16):
+        name = probe.name
+        if name and any(c.isalpha() for c in name):
+            alt = name.swapcase()
+            try:
+                twin = probe.with_name(alt)
+                found = bool(alt != name and twin.exists() and os.path.samefile(str(probe), str(twin)))
+            except (OSError, ValueError):
+                found = False
+            break
+        if probe.parent == probe:
+            break
+        probe = probe.parent
+    _CI_CACHE[key] = found
+    return found
+
+
+def relpath(path, root, cwd=None):
+    """A project-relative path with forward slashes ('' if outside the project).
+
+    Relative paths are resolved from `cwd` (else `root`), then normalized lexically and through symlinks so
+    `src/../protected/core.py`, a subdirectory `cwd` + relative `file_path`, and `alias.py -> protected/core.py`
+    all normalize to `protected/core.py`. If a project-side symlink points outside the project, return its
+    project-side relative name so path guards still see it."""
     if not path:
         return ""
-    p = Path(path)
-    if not p.is_absolute():
-        s = str(p).replace(os.sep, "/")
-        return s[2:] if s.startswith("./") else s
     try:
-        return str(p.resolve().relative_to(Path(root).resolve())).replace(os.sep, "/")
-    except (ValueError, OSError):
-        return ""
+        root_p = Path(root).resolve()
+    except (OSError, RuntimeError):
+        root_p = Path(root)
+    try:
+        base_p = Path(cwd or root).resolve()
+    except (OSError, RuntimeError):
+        base_p = Path(cwd or root)
+    p = Path(os.path.expanduser(str(path)))
+    full = p if p.is_absolute() else base_p / p
+    try:
+        return str(full.resolve().relative_to(root_p)).replace(os.sep, "/")
+    except (ValueError, OSError, RuntimeError):
+        pass
+    norm = Path(os.path.normpath(str(full)))
+    for candidate_root in (root_p, Path(root)):
+        try:
+            return str(norm.relative_to(candidate_root)).replace(os.sep, "/")
+        except (ValueError, OSError, RuntimeError):
+            continue
+    return ""
 
 
 # ---------- matching ----------
@@ -75,7 +124,7 @@ def relpath(path, root):
 # `[abc]` / `[!abc]`, `{ts,tsx}`. A pattern without wildcards is a file *or* a folder: `legacy` covers
 # `legacy/x.py`, `Makefile` covers `Makefile` (extensionless files are not folders).
 
-def _glob_re(pattern):
+def _glob_re(pattern, ci=False):
     p = pattern.strip()
     if p.startswith("./"):
         p = p[2:]
@@ -105,7 +154,7 @@ def _glob_re(pattern):
             i = j + 1
         else:
             out, i = out + re.escape(c), i + 1
-    return re.compile(out + r"\Z")
+    return re.compile(out + r"\Z", re.IGNORECASE if ci else 0)
 
 
 WILD = "*?[{"
@@ -115,22 +164,32 @@ def is_glob(p):
     return any(c in p for c in WILD)
 
 
-def path_matches(rel, patterns, is_dir=False):
+def path_matches(rel, patterns, is_dir=False, ci=False):
     """Does a project-relative path fall under any of the patterns? A plain name matches itself and, if it is a
     folder, its contents. With is_dir, `rel` is a folder being written as a whole (`rm -r`, `cp -r x rel`,
     `black rel`): it matches if any pattern can match something inside it."""
     if not rel and not is_dir:
         return False
+    rel = unicodedata.normalize("NFC", rel) if isinstance(rel, str) else ""
+    r = rel.lower() if ci else rel
     for pat in patterns or []:
+        if not isinstance(pat, str):
+            continue
+        pat = unicodedata.normalize("NFC", pat)
         bare = pat.strip().rstrip("/")
         if bare.startswith("./"):
             bare = bare[2:]
-        if rel and (_glob_re(pat).match(rel) or (not is_glob(bare) and (rel == bare or rel.startswith(bare + "/")))):
+        bare_cmp = bare.lower() if ci else bare
+        try:
+            matched = bool(r) and bool(_glob_re(pat, ci).match(rel))
+        except re.error:
+            matched = False
+        if matched or (r and not is_glob(bare_cmp) and (r == bare_cmp or r.startswith(bare_cmp + "/"))):
             return True
         if is_dir:
-            prefix = literal_prefix(bare)
-            inside = (rel + "/") if rel else ""
-            if prefix.startswith(inside) or inside.startswith(prefix.rstrip("/") + "/") or not prefix:
+            prefix = literal_prefix(bare_cmp)
+            inside_dir = (r + "/") if r else ""
+            if prefix.startswith(inside_dir) or inside_dir.startswith(prefix.rstrip("/") + "/") or not prefix:
                 return True
     return False
 
@@ -254,9 +313,63 @@ def safe_id(eid):
     return isinstance(eid, str) and bool(SAFE_ID.fullmatch(eid))
 
 
+def inside(root, path):
+    """The path, with every link resolved, is inside the project, and is not itself a symlink."""
+    try:
+        if Path(path).is_symlink():
+            return False
+        Path(path).resolve().relative_to(Path(root).resolve())
+        return True
+    except (ValueError, OSError, RuntimeError):
+        return False
+
+
+ENTRY_STR = ("kind", "status", "why", "who", "when", "enforce", "part_of", "source", "ended", "ended_why")
+ENTRY_STRS = ("paths", "terms")
+ENTRY_DICTS = ("until",)
+ENTRY_DICT_LISTS = ("links", "history", "supersedes")
+ENTRY_BOOLS = ("no_edit", "always")
+
+
 def _valid_entries(data):
-    return isinstance(data, list) and all(isinstance(e, dict) and isinstance(e.get("id"), str)
-                                          and isinstance(e.get("text"), str) for e in data)
+    """Validate every Entry field type so hand-edited or partially corrupted stores trigger backup recovery
+    instead of failing open inside hooks."""
+    if not isinstance(data, list):
+        return False
+    for e in data:
+        if not isinstance(e, dict):
+            return False
+        eid, text = e.get("id"), e.get("text")
+        if not (isinstance(eid, str) and eid and isinstance(text, str)):
+            return False
+        for k in ENTRY_STR:
+            if k in e and e[k] is not None and not isinstance(e[k], str):
+                return False
+        for k in ENTRY_STRS:
+            v = e.get(k)
+            if v is not None and not (isinstance(v, list) and all(isinstance(x, str) for x in v)):
+                return False
+        for k in ENTRY_DICTS:
+            v = e.get(k)
+            if v is not None:
+                if not isinstance(v, dict):
+                    return False
+                for uk in ("merged", "date", "gone", "into", "tip"):
+                    if uk in v and v[uk] is not None and not isinstance(v[uk], str):
+                        return False
+                if "ahead" in v and v["ahead"] is not None and (isinstance(v["ahead"], bool) or not isinstance(v["ahead"], int)):
+                    return False
+        for k in ENTRY_DICT_LISTS:
+            v = e.get(k)
+            if v is not None and not (isinstance(v, list) and all(isinstance(x, dict) for x in v)):
+                return False
+        for k in ENTRY_BOOLS:
+            if k in e and not isinstance(e[k], bool):
+                return False
+        v = e.get("violations")
+        if v is not None and (isinstance(v, bool) or not isinstance(v, int)):
+            return False
+    return True
 
 
 try:
@@ -282,24 +395,49 @@ class Workbook:
         self._depth = 0
         self._load()
 
+    def _check_dirs(self):
+        """Ensure `.workbook` and `.workbook/local` are real directories inside the project root, never symlinks."""
+        for d in (self.dir, self.dir / "local"):
+            if (d.exists() or d.is_symlink()) and not inside(self.root, d):
+                raise OSError(f"{STORE_DIR} storage is a symlink or escapes project root: {d}")
+
     def _load(self):
         self.damaged, self.recovered_from = "", ""
+        if (self.dir.exists() or self.dir.is_symlink()) and not inside(self.root, self.dir):
+            self.damaged = f"SymlinkError: {STORE_DIR} is a symlink or escapes project root"
+            self.entries = []
+            self._recover(allow_local=False)
+            return
         if not self.file.exists():
             self.entries = []
+            if self.file.is_symlink():
+                self.damaged = "SymlinkError: entries.json is a dangling symlink"
+                self._recover()
+            return
+        if not inside(self.root, self.file):
+            self.damaged = "SymlinkError: entries.json is a symlink or escapes project root"
+            self.entries = []
+            self._recover()
             return
         try:
             data = json.loads(self.file.read_text())
             if not _valid_entries(data):
-                raise ValueError("not a list of entries")
+                raise ValueError("invalid entry schema")
             self.entries = data
             return
         except (OSError, ValueError) as exc:
             self.damaged = f"{type(exc).__name__}: {str(exc)[:120]}"
         self.entries = []
+        self._recover()
+
+    def _recover(self, allow_local=True):
         backup = self.dir / "local" / "last-good.json"
-        for source, read in (("the last good copy on this machine", lambda: backup.read_text()),
-                             ("the committed version (git HEAD)",
-                              lambda: git(self.root, "show", f"HEAD:{STORE_DIR}/entries.json") or "")):
+        sources = []
+        if allow_local and (backup.exists() or backup.is_symlink()) and inside(self.root, backup):
+            sources.append(("the last good copy on this machine", lambda: backup.read_text()))
+        sources.append(("the committed version (git HEAD)",
+                        lambda: git(self.root, "show", f"HEAD:{STORE_DIR}/entries.json") or ""))
+        for source, read in sources:
             try:
                 data = json.loads(read() or "null")
             except (OSError, ValueError):
@@ -309,10 +447,12 @@ class Workbook:
                 return
 
     def _ensure_dir(self):
+        self._check_dirs()
         (self.dir / "local").mkdir(parents=True, exist_ok=True)
+        self._check_dirs()
         ignore = self.dir / ".gitignore"
-        if not ignore.exists():
-            ignore.write_text("# Session journal and machine-local state: never committed.\nlocal/\n")
+        if not (ignore.exists() or ignore.is_symlink()) and inside(self.root, ignore):
+            atomic_write(ignore, "# Session journal and machine-local state: never committed.\nlocal/\n")
 
     @contextmanager
     def lock(self):
@@ -357,12 +497,23 @@ class Workbook:
 
     def _commit(self):
         """The single persistence boundary: every string in every entry (history, reasons, derived metadata)
-        is scrubbed with the project's own secrets in view, then the file is replaced atomically."""
-        clean, _ = scrub_tree(self.entries, self.root)
+        is scrubbed as a Python structure before JSON serialization, verified inside the project root,
+        and replaced atomically."""
+        self._check_dirs()
+        if (self.file.exists() or self.file.is_symlink()) and not inside(self.root, self.file):
+            raise OSError("entries.json is a symlink or escapes project root")
+        backup = self.dir / "local" / "last-good.json"
+        if (backup.exists() or backup.is_symlink()) and not inside(self.root, backup):
+            raise OSError("last-good.json is a symlink or escapes project root")
+        clean, _, _ = inspect_tree(self.entries, self.root)
+        # Defense-in-depth post-check: no recognized secret may survive scrubbing.
+        clean, leftover, _ = inspect_tree(clean, self.root)
+        if leftover:
+            raise ValueError("secret detected after scrubbing")
         self.entries = clean
         text = json.dumps(self.entries, indent=2, ensure_ascii=False) + "\n"
         atomic_write(self.file, text)
-        atomic_write(self.dir / "local" / "last-good.json", text)
+        atomic_write(backup, text)
 
     def save(self):
         """Commit the entries as they are now (callers that already hold a transaction use that instead)."""
@@ -372,17 +523,28 @@ class Workbook:
             self._commit()
 
     def repair(self):
-        """Move a damaged store aside (machine-local) and write back what was recovered."""
+        """Scrub and set a damaged store aside (machine-local), then write back what was recovered."""
         with self.lock():
+            self._check_dirs()
             self._load()
             if not self.damaged:
                 return ""
             aside = self.dir / "local" / f"entries.damaged-{dt.datetime.now(dt.timezone.utc):%Y%m%dT%H%M%SZ}.json"
-            os.replace(self.file, aside)
+            try:
+                raw_damaged = self.file.read_text(errors="replace") if inside(self.root, self.file) else ""
+            except OSError:
+                raw_damaged = ""
+            if raw_damaged:
+                scrubbed_damaged, _ = scrub(raw_damaged, self.root)
+                atomic_write(aside, scrubbed_damaged)
+            try:
+                self.file.unlink()
+            except OSError:
+                pass
             source = self.recovered_from or "nothing (empty store)"
             self.damaged = ""
             self._commit()
-            return f"moved the unreadable store to {aside.relative_to(self.root)}; restored {len(self.entries)} entries from {source}"
+            return f"moved scrubbed copy of unreadable store to {aside.relative_to(self.root)}; restored {len(self.entries)} entries from {source}"
 
     def active(self):
         return [e for e in self.entries if e.get("status", "active") == "active"]
@@ -392,7 +554,8 @@ class Workbook:
                      and (not active or e.get("status", "active") == "active")), None)
 
     def add(self, entry):
-        entry["id"] = make_id(entry["text"], {e["id"] for e in self.entries})
+        safe_text, _ = self.scrub(entry["text"])
+        entry["id"] = make_id(safe_text, {e["id"] for e in self.entries})
         entry.setdefault("status", "active")
         self.entries.append(entry)
         return entry
@@ -416,12 +579,16 @@ class Workbook:
 
     def _journal(self, kind, fields):
         self._ensure_dir()
-        fields, _ = scrub_tree(fields, self.root)
-        fields = {k: (v[:self.CLIP] if isinstance(v, str) else v) for k, v in fields.items()}
-        event = {"t": dt.datetime.now(dt.timezone.utc).isoformat(timespec="microseconds"), "kind": kind, **fields}
-        line = json.dumps(event, ensure_ascii=False)
-        with open(self.dir / "local" / "journal.jsonl", "a") as fh:
-            fh.write(line + "\n")
+        jpath = self.dir / "local" / "journal.jsonl"
+        with self.lock():
+            if (jpath.exists() or jpath.is_symlink()) and not inside(self.root, jpath):
+                return
+            fields, _ = scrub_tree(fields, self.root)
+            fields = {k: (v[:self.CLIP] if isinstance(v, str) else v) for k, v in fields.items()}
+            event = {"t": dt.datetime.now(dt.timezone.utc).isoformat(timespec="microseconds"), "kind": kind, **fields}
+            line = json.dumps(event, ensure_ascii=False)
+            with open(jpath, "a") as fh:
+                fh.write(line + "\n")
 
     JOURNAL_MAX = 512 * 1024  # bytes; older events are dropped (the journal is machine-local working memory)
 
@@ -434,9 +601,13 @@ class Workbook:
     def _read_journal(self):
         path = self.dir / "local" / "journal.jsonl"
         out = []
+        if (path.exists() or path.is_symlink()) and not inside(self.root, path):
+            return out
         if path.exists() and path.stat().st_size > self.JOURNAL_MAX:
-            lines = path.read_text(errors="ignore").splitlines()
-            atomic_write(path, "\n".join(lines[len(lines) // 2:]) + "\n")  # keep the newer half
+            with self.lock():
+                if path.exists() and inside(self.root, path) and path.stat().st_size > self.JOURNAL_MAX:
+                    lines = path.read_text(errors="ignore").splitlines()
+                    atomic_write(path, "\n".join(lines[len(lines) // 2:]) + "\n")  # keep the newer half
         if path.exists():
             for line in path.read_text(errors="ignore").splitlines():
                 try:
@@ -449,8 +620,11 @@ class Workbook:
 
 
 def atomic_write(path, text):
-    """Write a whole file or nothing: a temporary file in the same folder, then an atomic rename."""
+    """Write a whole file or nothing: a temporary file in the same folder, then an atomic rename.
+    Never overwrites or replaces a symlink."""
     path = Path(path)
+    if path.is_symlink():
+        raise OSError(f"refusing to replace a symlink: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
     try:

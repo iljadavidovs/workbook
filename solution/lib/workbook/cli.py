@@ -14,15 +14,18 @@
 import argparse
 import json
 import re
+import secrets
 import sys
 
 from . import lifecycle
 from datetime import datetime, timezone
 
-from .core import KINDS, Damaged, Workbook, covered, normalize_paths, now, similarity, split_paths, who_default, words, file_seen, atomic_write, safe_id
+from .core import (KINDS, Damaged, Workbook, covered, git_ok, normalize_paths, now, similarity, split_paths,
+                   who_default, words, file_seen, atomic_write, safe_id)
 from . import render
 from .index import Index, lifetime
 from .render import human_lines, instruction_files, line_digest, remove_line
+from .scrub import has_secret, inspect_tree
 
 SIMILAR = 0.3  # word overlap from which an existing line counts as "the same subject"
 COVERED = 0.4  # share of the new entry's words a line already holds: "already said there"
@@ -46,7 +49,7 @@ def related(wb, text, terms=()):
             seen.add(e["id"])
     idx = Index(wb.entries)
     query = " ".join([text, *terms])
-    for score, e, matched in idx.rank(query, candidates=[e for e in claims if e["id"] not in seen]):
+    for score, e, matched in idx.rank(query, candidates=[e for e in claims if e["id"] not in seen], single_terms=False):
         if idx.score(e, set(matched))[2]:  # shares one of the entry's own terms or scope words: same subject
             out.append((min(score / 20, 0.99), e["id"], e["text"]))
             seen.add(e["id"])
@@ -96,9 +99,60 @@ def resolve_line(wb, ref, text):
                      "Use the ref exactly as listed, with its #hash.")
 
 
+class _Declined(Exception):
+    """Internal control-flow signal to exit a transaction cleanly without committing."""
+
+
+def _warn_recovered(wb):
+    """Print a one-line warning to stderr when a read-only CLI command reads from a recovered backup."""
+    if getattr(wb, "damaged", ""):
+        print(f"wb: warning: store is damaged ({wb.damaged}); showing "
+              f"{wb.recovered_from or 'no entries'}. Run `wb repair` to restore.", file=sys.stderr)
+
+
+def _rel_context(wb, ref):
+    """Compact scope/lifetime/family annotation for related entries listed on exit 3."""
+    e = wb.get(ref)
+    if not e:
+        return ""
+    bits = []
+    if e.get("paths"):
+        bits.append("paths: " + ", ".join(e["paths"]))
+    if e.get("until"):
+        text = render.until_text(e).strip()
+        if text.lower().startswith("until "):
+            text = text[6:].strip()
+        bits.append("until: " + (text or "conditional"))
+    elif lifetime(e) == "review on change":
+        bits.append("lifetime: review on change")
+    if e.get("part_of"):
+        fam = wb.get(e["part_of"])
+        suffix = " (ended family)" if fam and fam.get("status", "active") != "active" else ""
+        bits.append("family: " + e["part_of"] + suffix)
+    return f"  [{' | '.join(bits)}]" if bits else ""
+
+
+def _already_merged(wb, snap):
+    """Refuse --until-merged when the branch strictly precedes its base branch (already merged)."""
+    if not isinstance(snap, dict):
+        return ""
+    tip = snap.get("tip") or ""
+    into = snap.get("into") or ""
+    if not tip or not into or snap.get("ahead", 0) != 0:
+        return ""
+    base_tip, _ = lifecycle.branch_tip(wb.root, into)
+    if base_tip and tip != base_tip and git_ok(wb.root, "merge-base", "--is-ancestor", tip, base_tip):
+        return f"branch `{snap.get('merged')}` is already merged into `{into}`"
+    return ""
+
+
 def _until(wb, a):
     if a.until_merged:
-        return lifecycle.branch_snapshot(wb.root, a.until_merged)
+        snap = lifecycle.branch_snapshot(wb.root, a.until_merged)
+        why = _already_merged(wb, snap)
+        if why:
+            raise SystemExit(f"wb: not recorded. {why}.")
+        return snap
     if a.until_date:
         try:
             day = datetime.strptime(a.until_date, "%Y-%m-%d").date()
@@ -112,8 +166,20 @@ def _until(wb, a):
     return None
 
 
-SECRET_REFUSAL = ("wb: refused. This looks like it contains a secret value. Record where the secret lives instead "
-                  "(e.g. 'the staging token is in $STAGING_TOKEN'), never the value.")
+def _refuse_if_secret(wb, payload):
+    """Validate a structured payload before serialization or file edits; refuse with safe category names."""
+    _, count, cats = inspect_tree(payload, wb.root)
+    if count:
+        why = f" ({', '.join(cats)})" if cats else ""
+        raise SystemExit(
+            f"wb: refused. This looks like it contains a secret value{why}. Record a safe symbolic reference "
+            "instead (e.g. '$STAGING_TOKEN', 'os.environ[\"API_KEY\"]', 'op://vault/item/field'), never the value."
+        )
+
+
+def _is_local_only(path, root):
+    rel = str(path.relative_to(root)).replace("\\", "/")
+    return rel == "CLAUDE.local.md" or rel.endswith(".local.md")
 
 
 def cmd_remember(wb, a):
@@ -122,35 +188,39 @@ def cmd_remember(wb, a):
         raise SystemExit("wb: say what to remember, in one line")
     if "\n" in text:
         text = " ".join(text.split())
-    free_text = [text, a.why or "", a.who or "", a.until_merged or "", a.until_date or "", a.until_gone or "",
-                 *(a.paths or []), *(a.replaces or [])]
-    if any(wb.scrub(field)[1] for field in free_text):
-        raise SystemExit(SECRET_REFUSAL)
+    _refuse_if_secret(wb, {
+        "text": text, "why": a.why or "", "who": a.who or "",
+        "until": [a.until_merged or "", a.until_date or "", a.until_gone or ""],
+        "paths": a.paths or [], "replaces": a.replaces or [],
+        "terms": _terms(a), "see": a.see or [], "evidence": a.evidence or [],
+        "part_of": a.part_of or "", "source": a.source or "",
+    })
     try:
         paths = normalize_paths(split_paths(a.paths), wb.root) if a.paths else []
     except ValueError as exc:
         raise SystemExit(f"wb: {exc}")
     if a.part_of and not (wb.get(a.part_of, active=True) or {}).get("kind") == "family":
         raise SystemExit(f"wb: no family {a.part_of!r}; create it with `wb family <name> \"<one-line summary>\"`")
-    if not a.replaces and not a.new:
-        rel = related(wb, text, _terms(a))
-        if rel:
-            print("wb: not recorded yet. These already cover a similar subject:")
-            for s, ref, line in rel:
-                print(f"  {ref}  {line}")
-            print("Decide how the new one relates, then act:\n"
-                  "- replaces one (outdated or contradicting): rerun with --replaces <ref> (repeatable); the old one "
-                  "stays in history\n"
-                  "- says the same thing: don't record it again; to add the user's reason or terms to an entry: "
-                  "`wb update <id> --why \"...\" --terms ...` (for a person's line, add the reason to that line)\n"
-                  "- a narrower case, another scope or a complement: rerun with --new (with --part-of <family> to keep "
-                  "related entries together)\n"
-                  "- unrelated: rerun with --new")
-            wb.journal("declined", similar=[ref for _, ref, _ in rel])
-            return 3
     originals = {}  # instruction files changed so far: restored if anything later fails (store unchanged too)
     try:
         with wb.transaction():
+            # Inside the exclusive lock after _load(): concurrent identical remembers serialize here.
+            if not a.replaces and not a.new:
+                rel = related(wb, text, _terms(a))
+                if rel:
+                    print("wb: not recorded yet. These already cover a similar subject:")
+                    for s, ref, line in rel:
+                        print(f"  {ref}  {line}{_rel_context(wb, ref)}")
+                    print("Decide how the new one relates, then act:\n"
+                          "- replaces one (outdated or contradicting): rerun with --replaces <ref> (repeatable); the old one "
+                          "stays in history\n"
+                          "- says the same thing: don't record it again; to add the user's reason or terms to an entry: "
+                          "`wb update <id> --why \"...\" --terms ...` (for a person's line, add the reason to that line)\n"
+                          "- a narrower case, another scope or a complement: rerun with --new (with --part-of <family> to keep "
+                          "related entries together)\n"
+                          "- unrelated: rerun with --new")
+                    wb.journal("declined", similar=[ref for _, ref, _ in rel])
+                    raise _Declined()
             entry = {"kind": a.kind, "text": text, "why": a.why or "", "who": a.who or who_default(wb.root),
                      "when": now(), "source": a.source}
             if paths:
@@ -181,9 +251,16 @@ def cmd_remember(wb, a):
                 originals.setdefault(path, path.read_text())
                 if not remove_line(path, n, line):
                     raise SystemExit(f"wb: {path.relative_to(wb.root)}:{n} changed meanwhile: nothing replaced")
-                replaced.append({"ref": f"{path.relative_to(wb.root)}:{n}", "text": line.strip()})
+                rel_p = f"{path.relative_to(wb.root)}:{n}"
+                if _is_local_only(path, wb.root):
+                    # Never promote raw local-only text into git-tracked entries.json.
+                    replaced.append({"ref": rel_p, "sha": line_digest(line), "local": True})
+                else:
+                    replaced.append({"ref": rel_p, "text": wb.scrub(line.strip())[0]})
             if replaced:
                 entry["supersedes"] = replaced
+    except _Declined:
+        return 3
     except BaseException:
         for path, original in originals.items():
             atomic_write(path, original)
@@ -192,7 +269,7 @@ def cmd_remember(wb, a):
     print(f"Recorded `{entry['id']}` ({entry['kind']}) -> {_where(entry)}. Tell the user in one line what you "
           f"recorded; they can undo it with `wb forget {entry['id']}`.")
     for r in entry.get("supersedes", []):
-        print(f"  replaced: {r['text']}")
+        print(f"  replaced: {r.get('text') or r.get('ref', '')}")
     if not entry.get("part_of"):
         fams = [e for e in wb.active() if e.get("kind") == "family"]
         hit = Index(wb.entries).rank(" ".join([text, *_terms(a)]), candidates=fams, limit=1)
@@ -239,8 +316,7 @@ def cmd_family(wb, a):
     summary = " ".join(a.summary).strip()
     if not name or not summary:
         raise SystemExit("wb: wb family <name> \"<one-line summary of the subject>\"")
-    if any(wb.scrub(x)[1] for x in [name, summary, *_terms(a)]):
-        raise SystemExit(SECRET_REFUSAL)
+    _refuse_if_secret(wb, {"name": name, "summary": summary, "terms": _terms(a), "who": a.who or ""})
     with wb.transaction():
         if wb.get(name):
             raise SystemExit(f"wb: `{name}` already exists")
@@ -261,13 +337,16 @@ def cmd_family(wb, a):
 
 def cmd_update(wb, a):
     """Enrich an entry without changing its claim: reason, terms, family, references, evidence, review."""
-    values = [a.why or "", *_terms(a), *(a.see or []), *(a.evidence or [])]
-    if any(wb.scrub(x)[1] for x in values):
-        raise SystemExit(SECRET_REFUSAL)
+    _refuse_if_secret(wb, {
+        "why": a.why or "", "terms": _terms(a), "see": a.see or [],
+        "evidence": a.evidence or [], "part_of": a.part_of or "",
+    })
     with wb.transaction():
         e = wb.get(a.id, active=True)
         if not e:
             raise SystemExit(f"wb: no active entry {a.id!r}")
+        if e.get("kind") == "family" and a.part_of and a.part_of != "-":
+            raise SystemExit("wb: a family cannot be part of another family (families do not nest)")
         if a.part_of and a.part_of != "-" and (wb.get(a.part_of, active=True) or {}).get("kind") != "family":
             raise SystemExit(f"wb: no family {a.part_of!r}")
         before = {k: e.get(k) for k in ("why", "terms", "part_of", "links", "always") if e.get(k)}
@@ -288,27 +367,62 @@ def cmd_update(wb, a):
     return 0
 
 
+def _family_ref(wb, e):
+    fid = e.get("part_of")
+    if not fid:
+        return ""
+    fam = wb.get(fid)
+    if fam and fam.get("status", "active") != "active":
+        return f"  family: `{fid}` (ended family)"
+    if not fam:
+        return f"  family: `{fid}` (missing family)"
+    return f"  family: `{fid}`"
+
+
 def describe(wb, e, idx=None):
-    lines = [f"`{e['id']}` ({e['kind']}): {e['text']}"]
+    status = e.get("status", "active")
+    label = f"`{e['id']}` ({e['kind']})" + (f" [{status.upper()}]" if status != "active" else "")
+    lines = [f"{label}: {e['text']}"]
     if e.get("why"):
         lines.append(f"  why: {e['why']}")
-    lines.append(f"  {e.get('who', '')}, {(e.get('when') or '')[:10]}; holds {lifetime(e)}"
-                 + (f" ({render.until_text(e).strip()})" if e.get("until") else ""))
+    if status == "active":
+        lines.append(f"  {e.get('who', '')}, {(e.get('when') or '')[:10]}; holds {lifetime(e)}"
+                     + (f" ({render.until_text(e).strip()})" if e.get("until") else ""))
+    else:
+        ended = (e.get("ended") or "")[:10]
+        line = f"  {e.get('who', '')}, {(e.get('when') or '')[:10]}; ended"
+        if ended:
+            line += f" {ended}"
+        if e.get("ended_why"):
+            line += f": {e['ended_why']}"
+        lines.append(line)
     if e.get("paths"):
         lines.append(f"  applies to: {', '.join(e['paths'])}" + (" (edits blocked)" if e.get("enforce") == "block" else
                                                                 ", no edits" if e.get("no_edit") else ""))
     if e.get("terms"):
         lines.append(f"  terms: {', '.join(e['terms'])}")
-    if e.get("part_of"):
-        lines.append(f"  family: `{e['part_of']}`")
+    fam_line = _family_ref(wb, e)
+    if fam_line:
+        lines.append(fam_line)
     for link in e.get("links") or []:
         lines.append(f"  {link['rel']}: {link['to']}")
     for old in e.get("supersedes") or []:
-        lines.append(f"  replaced: {old.get('text', '')}")
+        lines.append(f"  replaced: {old.get('text') or old.get('ref', '')}")
     return "\n".join(lines)
 
 
+def _member_line(wb, m):
+    status = m.get("status", "active")
+    tag = "" if status == "active" else f" [{status.upper()}]"
+    scope = f"  [paths: {', '.join(m['paths'])}]" if m.get("paths") else ""
+    why_end = f"  (ended: {m['ended_why']})" if status != "active" and m.get("ended_why") else ""
+    return f"  `{m['id']}`{tag} ({m['kind']}): {m['text']}{scope}{why_end}"
+
+
 def cmd_show(wb, a):
+    _warn_recovered(wb)
+    brief = getattr(a, "brief", False)
+    include_all = getattr(a, "all", False)
     for eid in a.ids:
         e = wb.get(eid)
         if not e:
@@ -316,16 +430,30 @@ def cmd_show(wb, a):
             continue
         print(describe(wb, e))
         if e.get("kind") == "family":
-            members = [m for m in wb.active() if m.get("part_of") == e["id"]]
-            for m in members:
-                print("\n" + describe(wb, m))
-            if not members:
-                print("  (no entries yet)")
+            active = [m for m in wb.active() if m.get("part_of") == e["id"]]
+            ended = [m for m in wb.entries if m.get("part_of") == e["id"]
+                     and m.get("status", "active") != "active"]
+            compact = brief or len(active) + (len(ended) if include_all else 0) > 8
+            print(f"  active members: {len(active)}")
+            if active:
+                for m in active:
+                    print(_member_line(wb, m) if compact else "\n" + describe(wb, m))
+            else:
+                print("  (no active entries yet)")
+            if ended:
+                if include_all:
+                    print(f"  ended/historical members: {len(ended)}")
+                    for m in ended:
+                        print(_member_line(wb, m) if compact else "\n" + describe(wb, m))
+                else:
+                    print(f"  (+{len(ended)} ended/historical member"
+                          f"{'s' if len(ended) != 1 else ''}; `wb show {eid} --all` includes them)")
         wb.journal("shown", id=eid)
     return 0
 
 
 def cmd_find(wb, a):
+    _warn_recovered(wb)
     query = " ".join(a.words)
     hits = Index(wb.entries).rank(query, limit=a.limit)
     if not hits:
@@ -338,6 +466,7 @@ def cmd_find(wb, a):
 
 
 def cmd_list(wb, a):
+    _warn_recovered(wb)
     shown = wb.entries if a.all else wb.active()
     if a.json:
         print(json.dumps(shown, indent=2, ensure_ascii=False))
@@ -356,8 +485,8 @@ def cmd_list(wb, a):
 
 
 def cmd_forget(wb, a):
-    if a.why and wb.scrub(a.why)[1]:
-        raise SystemExit("wb: refused. The reason looks like it contains a secret value; say why without it.")
+    if a.why:
+        _refuse_if_secret(wb, {"why": a.why})
     with wb.transaction():
         e = wb.get(a.id, active=True)
         if not e:
@@ -379,13 +508,13 @@ def cmd_allow(wb, a):
         raise SystemExit(f"wb: `{e['id']}` is not scoped to files, so nothing blocks it: no exception needed.")
     if not a.why:
         raise SystemExit("wb: say why, in the user's words (--why): an exception is only for when they ask for one")
-    if wb.scrub(a.why)[1]:
-        raise SystemExit("wb: refused. The reason looks like it contains a secret value.")
+    _refuse_if_secret(wb, {"why": a.why})
     if not 1 <= a.minutes <= ALLOW_MAX:
         raise SystemExit(f"wb: --minutes must be between 1 and {ALLOW_MAX}")
-    wb.journal("allowed", id=e["id"], why=a.why, minutes=a.minutes)
-    # The hooks bind the exception to the session whose command printed this line (PostToolUse sees both).
-    print(f"Exception for `{e['id']}` in this session for the next {a.minutes} minutes: {e['text']}\n"
+    nonce = secrets.token_hex(8)
+    wb.journal("pending-grant", id=e["id"], why=a.why, minutes=a.minutes, nonce=nonce)
+    # The hooks bind the exception to the session whose `wb allow` command printed this grant and nonce.
+    print(f"Exception for `{e['id']}` in this session for the next {a.minutes} minutes: {e['text']} [grant:{nonce}]\n"
           "The rule stays in force afterwards. Make only the change the user asked for.")
     return 0
 
@@ -415,7 +544,7 @@ def cmd_seed(wb, a):
     with wb.transaction():
         for item in data:
             text = item["text"]
-            if wb.scrub(json.dumps(item))[1]:
+            if has_secret(item, wb.root):
                 skipped += 1
                 continue
             when = now() if item.get("when") in (None, "today") else item["when"]
@@ -446,7 +575,11 @@ def cmd_seed(wb, a):
                     for n, line in human_lines(path):
                         if line.strip().lstrip("-* ").rstrip() == item["supersedes_text"].strip():
                             remove_line(path, n, line)
-                            e["supersedes"] = [{"ref": f"{path.relative_to(wb.root)}:{n}", "text": line.strip()}]
+                            rel_p = f"{path.relative_to(wb.root)}:{n}"
+                            if _is_local_only(path, wb.root):
+                                e["supersedes"] = [{"ref": rel_p, "sha": line_digest(line), "local": True}]
+                            else:
+                                e["supersedes"] = [{"ref": rel_p, "text": wb.scrub(line.strip())[0]}]
     print(f"Seeded {len(data) - skipped} of {len(data)}" + (f" ({skipped} refused: they hold a secret)" if skipped else ""))
     return 0
 
@@ -512,6 +645,8 @@ def main(argv=None):
 
     sh = sub.add_parser("show", help="an entry, or a family with its entries, in full")
     sh.add_argument("ids", nargs="+")
+    sh.add_argument("--all", action="store_true", help="for a family: include ended/historical members")
+    sh.add_argument("--brief", action="store_true", help="for a family: one line per member")
 
     fi = sub.add_parser("find", help="entries relevant to some words")
     fi.add_argument("words", nargs="+")
@@ -539,5 +674,5 @@ def main(argv=None):
                 "update": cmd_update, "show": cmd_show, "find": cmd_find}[a.cmd](wb, a)
     except Damaged as exc:
         raise SystemExit(f"wb: the store became unreadable ({exc}); nothing was changed. Run `wb repair`.")
-    except ValueError as exc:  # a bad value in a seed file (path outside the project, unsafe id): nothing stored
+    except (ValueError, OSError) as exc:  # bad seed value or symlink/storage containment violation: nothing stored
         raise SystemExit(f"wb: {exc}; nothing was stored")

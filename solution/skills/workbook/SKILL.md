@@ -35,7 +35,7 @@ Similar wording, a newer date or low use never justifies retiring an entry. When
 
 ## Families: subjects with several entries
 
-`wb family payments "Payment integration: money, rounding, provider limits"` creates a family. Add entries to it with `--part-of payments`, or `wb update <id> --part-of payments`. CLAUDE.md then shows one line for the family and the ids of its entries. Load them with `wb show payments` before working on that subject. Guards and constraints always stay in full.
+`wb family payments "Payment integration: money, rounding, provider limits"` creates a family. Add entries to it with `--part-of payments`, or `wb update <id> --part-of payments`. CLAUDE.md then shows one line for the family and the ids of its entries. Load them with `wb show payments` (`--brief` for one-line listing, `--all` to include ended members) before working on that subject. Guards and constraints always stay in full.
 
 ## Find before you work
 

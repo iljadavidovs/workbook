@@ -4,6 +4,7 @@
 - Staleness: instruction lines that name files which no longer exist, with the rename git knows about.
 """
 import re
+import unicodedata
 from datetime import datetime, timezone
 
 from .core import file_seen, git, git_ok, literal_prefix, now, path_matches
@@ -147,12 +148,30 @@ def expire(wb, entries=None):
     return ended
 
 
+def _nfc(path):
+    """NFC-normalize a path so macOS NFD and git NFC names compare identically."""
+    return unicodedata.normalize("NFC", path)
+
+
+def _nfc_paths(paths):
+    return [_nfc(p) for p in paths or []]
+
+
+def _nfc_moves(moves):
+    return {_nfc(old): (_nfc(new), commit, stamp) for old, (new, commit, stamp) in moves.items()}
+
+
+def _tracked_files(root):
+    raw = git(root, "-c", "core.quotepath=off", "ls-files", "-z") or ""
+    return _nfc_paths([x for x in raw.split("\0") if x])
+
+
 def orphaned(wb):
     """Active path-scoped entries whose paths match no tracked file any more."""
-    files = (git(wb.root, "ls-files") or "").splitlines()
+    files = _tracked_files(wb.root)
     if not files:
         return []
-    return [e for e in wb.active() if e.get("paths") and not any(path_matches(f, e["paths"]) for f in files)]
+    return [e for e in wb.active() if e.get("paths") and not any(path_matches(f, _nfc_paths(e["paths"])) for f in files)]
 
 
 def moved_pattern(pattern, moves):
@@ -195,22 +214,22 @@ def follow_moves(wb, entries, moves=None):
     [(entry, old_paths, commit)]."""
     if not entries:
         return []
-    moves = renames(wb.root) if moves is None else moves
-    files = (git(wb.root, "ls-files") or "").splitlines()
+    moves = _nfc_moves(renames(wb.root) if moves is None else moves)
+    files = _tracked_files(wb.root)
     followed = []
     ids = {e["id"] for e in entries}
     with wb.transaction():
         for e in [x for x in wb.active() if x["id"] in ids and x.get("paths")]:
             since = _stamp(e.get("when"))
             later = {old: v for old, v in moves.items() if v[2] >= since}
-            mapped = [moved_pattern(p, later) for p in e["paths"]]
+            mapped = [moved_pattern(_nfc(p), later) for p in e["paths"]]
             if not all(mapped) or not any(path_matches(f, [m[0] for m in mapped]) for f in files):
                 continue
             old, old_text, old_why = list(e["paths"]), e["text"], e.get("why", "")
             e["paths"] = [m[0] for m in mapped]
             commit = mapped[0][1]
             for before, after in zip(old, e["paths"]):  # the text names the folder too: 'legacy/ code ...'
-                a, b = literal_prefix(before), literal_prefix(after)
+                a, b = literal_prefix(_nfc(before)), literal_prefix(_nfc(after))
                 if a and b and a != b:
                     for field in ("text", "why"):
                         if e.get(field):
@@ -221,6 +240,38 @@ def follow_moves(wb, entries, moves=None):
                                                 "text_before": old_text, "why_before": old_why, "commit": commit})
             followed.append((e, old, commit))
     return followed
+
+
+def reused_paths(wb, entries=None, moves=None):
+    """Active scoped entries whose original files were renamed after the entry was recorded while new tracked
+    files now reuse the old path. Returned as [(entry, old_pat, new_pat, commit)] for explicit review."""
+    moves = _nfc_moves(renames(wb.root) if moves is None else moves)
+    if not moves:
+        return []
+    files = _tracked_files(wb.root)
+    if not files:
+        return []
+    out = []
+    for e in (entries if entries is not None else wb.active()):
+        if not e.get("paths"):
+            continue
+        since = _stamp(e.get("when"))
+        later = {old: v for old, v in moves.items() if v[2] >= since}
+        if not later:
+            continue
+        for p in e["paths"]:
+            old_pat = _nfc(p)
+            mapped = moved_pattern(old_pat, later)
+            if not mapped:
+                continue
+            new_pat, commit = mapped
+            if new_pat == old_pat:
+                continue
+            if (any(path_matches(f, [old_pat]) for f in files)
+                    and any(path_matches(f, [new_pat]) for f in files)):
+                out.append((e, old_pat, new_pat, commit))
+                break
+    return out
 
 
 def last_commit_touching(root, rel):
@@ -268,7 +319,7 @@ def renames(root):
             commit, stamp = parts[0], int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
             i += 1
         elif re.fullmatch(r"R\d*", tok) and i + 2 < len(tokens):
-            old, new = tokens[i + 1], tokens[i + 2]
+            old, new = _nfc(tokens[i + 1]), _nfc(tokens[i + 2])
             if old not in out:
                 out[old] = (new, commit, stamp)
             i += 3
@@ -360,7 +411,8 @@ def session_report(wb, full=False, journal_offers=True):
     groups.append([f"- `{e['id']}`: {needs_review(wb.root, e)}. If the work is done, `wb forget {e['id']} --why \"...\"`."
                    for e in wb.active() if needs_review(wb.root, e)])
     lost = orphaned(wb)
-    moved = follow_moves(wb, lost)
+    moves = _nfc_moves(renames(wb.root))
+    moved = follow_moves(wb, lost, moves)
     groups.append([f"- `{e['id']}` followed its code: {', '.join(old)} -> {', '.join(e['paths'])} (git: {commit}). "
                    f"\"{e['text']}\" now applies there." for e, old, commit in moved])
     moved_ids = {m[0]["id"] for m in moved}
@@ -369,8 +421,12 @@ def session_report(wb, full=False, journal_offers=True):
     if groups[-1]:
         groups[-1].append("  If the code moved, re-record those with the new paths (`wb remember ... --replaces <id>`); "
                           "if obsolete, `wb forget <id> --why \"...\"`.")
+    reused = reused_paths(wb, [e for e in wb.active() if e["id"] not in moved_ids], moves)
+    groups.append([f"- `{e['id']}` is scoped to `{old}`, whose files were moved to `{new}` in {commit}, while `{old}` "
+                   f"was reused by new files: review whether this rule should move to `{new}` (`wb remember ... "
+                   f"--paths {new} --replaces {e['id']}`) or stay." for e, old, new, commit in reused])
     gone = []
-    for e, ref, commit, new in gone_references(wb):
+    for e, ref, commit, new in gone_references(wb, moves):
         where = f"was renamed to `{new}`" if new else f"no longer exists (last change: {commit})"
         gone.append(f"- `{e['id']}` names `{ref}`, which {where}: \"{e['text']}\". If it no longer applies, "
                     f"`wb forget {e['id']} --why \"...\"`; if what it names moved, re-record it with `--replaces {e['id']}`.")

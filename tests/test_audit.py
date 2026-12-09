@@ -75,7 +75,8 @@ class SecretBoundary(Hooked):
         self.run_hook("prompt_submit", {"prompt": prompt, "session_id": "s"})
         text = files_text(self.root)
         self.assertNotIn(FAKE_KEY[:20], text)
-        self.assertIn("From now on", text)  # benign control: the cue was journaled
+        self.assertNotIn("From now on", text)  # raw prompt prose is never persisted to journal
+        self.assertIn('"kind": "cue"', text)  # benign control: the cue event itself was journaled
 
     def test_S2_failure_keeps_a_template_not_the_command(self):
         cmd = f"curl -u admin:{ENV_SECRET} https://api.example.invalid/v1 --token {FAKE_KEY} -d '{{\"q\": 1}}'"
@@ -85,7 +86,7 @@ class SecretBoundary(Hooked):
         self.assertNotIn(ENV_SECRET, text)
         self.assertNotIn(FAKE_KEY[:12], text)
         self.assertIn("curl", text)
-        self.assertIn("Error: unauthorized", text)
+        self.assertIn("auth_error", text)
 
     def test_S2_a_value_the_command_marks_secret_is_removed_from_the_error_too(self):
         token, password = "plainlookingvalue123", "hunter2xyz"  # not secret-shaped on their own
@@ -95,7 +96,7 @@ class SecretBoundary(Hooked):
         text = files_text(self.root)
         self.assertNotIn(token, text)
         self.assertNotIn(password, text)
-        self.assertIn("rejected", text)
+        self.assertIn("deploy --token <secret> -u <secret>", text)
         self.assertEqual(scrub(f"--password {password} and later {password}")[0].count(password), 0)
 
     def test_S2_trace_is_scrubbed_with_the_project_secrets(self):
