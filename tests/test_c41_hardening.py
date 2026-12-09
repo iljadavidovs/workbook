@@ -529,7 +529,7 @@ class SearchPrecision(Hardening):
             self.assertIsNone(self.run_hook("prompt_submit", {"prompt": distractor, "session_id": "s2"}), distractor)
 
         # Text-only single word without explicit --terms does NOT fire single-keyword shortcut
-        self.assertEqual(Index(Workbook(self.root).entries).rank("formatting"), [])
+        self.assertEqual(Index(Workbook(self.root).entries).rank("formatting", mode="discover"), [])
 
         # Large 120-entry / 15-family store
         items = []
@@ -550,17 +550,17 @@ class SearchPrecision(Hardening):
         idx = Index(Workbook(self.root).entries)
         self.assertGreaterEqual(len(idx.entries), 120)
         # Specific explicit term still matches in 120+ store
-        hits = idx.rank("Add a refund handler")
+        hits = idx.rank("Add a refund handler", mode="discover")
         self.assertEqual([e["id"] for _, e, _ in hits], [refund_id])
         # Single-word find works too
         code, find_out = self.wb("find", "refund")
         self.assertEqual(code, 0)
         self.assertIn(refund_id, find_out)
         # Broad tag on 112 entries must NOT trigger single-keyword noise
-        self.assertEqual(idx.rank("commonbroadtag"), [])
+        self.assertEqual(idx.rank("commonbroadtag", mode="discover"), [])
         # Unrelated distractors still 0 hits
         for distractor in ("Rename the logger module", "Fix typo in README", "Adjust navbar height"):
-            self.assertEqual(idx.rank(distractor), [], distractor)
+            self.assertEqual(idx.rank(distractor, mode="discover"), [], distractor)
 
 
 # ============================================================================

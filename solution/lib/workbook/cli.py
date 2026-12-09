@@ -49,10 +49,9 @@ def related(wb, text, terms=()):
             seen.add(e["id"])
     idx = Index(wb.entries)
     query = " ".join([text, *terms])
-    for score, e, matched in idx.rank(query, candidates=[e for e in claims if e["id"] not in seen], single_terms=False):
-        if idx.score(e, set(matched))[2]:  # shares one of the entry's own terms or scope words: same subject
-            out.append((min(score / 20, 0.99), e["id"], e["text"]))
-            seen.add(e["id"])
+    for score, e, matched in idx.rank(query, candidates=[e for e in claims if e["id"] not in seen], mode="related"):
+        out.append((min(score / 20, 0.99), e["id"], e["text"]))  # a candidate to review, never replaced on its own
+        seen.add(e["id"])
     for path in instruction_files(wb.root):
         rel = str(path.relative_to(wb.root))
         for n, line in human_lines(path):
@@ -272,10 +271,10 @@ def cmd_remember(wb, a):
         print(f"  replaced: {r.get('text') or r.get('ref', '')}")
     if not entry.get("part_of"):
         fams = [e for e in wb.active() if e.get("kind") == "family"]
-        hit = Index(wb.entries).rank(" ".join([text, *_terms(a)]), candidates=fams, limit=1)
-        if hit:
-            print(f"  it may belong with family `{hit[0][1]['id']}` ({hit[0][1]['text']}): "
-                  f"`wb update {entry['id']} --part-of {hit[0][1]['id']}` if so.")
+        fam = Index(wb.entries).suggest_family(" ".join([text, *_terms(a)])) if fams else None
+        if fam:
+            print(f"  it may belong with family `{fam['id']}` ({fam['text']}): "
+                  f"`wb update {entry['id']} --part-of {fam['id']}` if so.")
     if entry.get("until") and entry["until"].get("merged") and not entry["until"].get("tip"):
         print(f"  note: branch `{a.until_merged}` does not exist here (locally or as a remote branch) yet; "
               "the entry expires once it exists and is merged, or end it with `wb forget`.")
@@ -458,13 +457,16 @@ def cmd_show(wb, a):
 def cmd_find(wb, a):
     _warn_recovered(wb)
     query = " ".join(a.words)
-    hits = Index(wb.entries).rank(query, limit=a.limit)
+    idx = Index(wb.entries, wb.root)
+    paths = tuple(normalize_paths(a.path)) if a.path else ()
+    hits = idx.rank(query, limit=a.limit, mode="find", paths=paths)
     if not hits:
         print("Nothing in the Workbook matches. (`wb list` shows everything.)")
         return 0
     for score, e, matched in hits:
         fam = f" [family {e['part_of']}]" if e.get("part_of") else ""
-        print(f"{e['id']}{fam}  {e['text']}\n    matched: {', '.join(matched)}")
+        print(f"{e['id']}{fam}  {e['text']}\n    matched: {idx.reasons.get(e['id']) or ', '.join(matched)}"
+              f" · {lifetime(e)}")
     return 0
 
 
@@ -655,6 +657,8 @@ def main(argv=None):
     fi = sub.add_parser("find", help="entries relevant to some words")
     fi.add_argument("words", nargs="+")
     fi.add_argument("--limit", type=int, default=8)
+    fi.add_argument("--path", action="append", default=[], help="only entries that apply to this file (repeatable)")
+    fi.add_argument("--explain", action="store_true", help="say why each entry matched (field, alias, scope)")
 
     sub.add_parser("check", help="run the lifecycle check (expiry, stale references)")
     sub.add_parser("repair", help="set an unreadable store aside and restore the last good copy")

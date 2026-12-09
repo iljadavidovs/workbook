@@ -157,13 +157,13 @@ def discover(inp, wb, prompt):
     relevance index; each entry is named at most once per session. Nothing relevant: ''."""
     from .index import Index, folded
     session = inp.get("session_id", "")
-    idx = Index(wb.entries)
+    idx = Index(wb.entries, wb.root)
     if not idx.entries:
         return ""
     surfaced = {ev.get("id") for ev in wb.read_journal() if ev.get("kind") == "surfaced" and ev.get("session") == session}
     candidates = [e for e in idx.entries if e.get("kind") != "family" and e["id"] not in surfaced
                   and (folded(e, idx.families) or e.get("paths"))]
-    hits = idx.rank(prompt, candidates, limit=DISCOVER_MAX)
+    hits = idx.rank(prompt, candidates, limit=DISCOVER_MAX, mode="discover")
     if not hits:
         return ""
     lines = []
