@@ -137,7 +137,11 @@ def broken_pointers(root, text=None):
     out = []
     for raw in POINTER.findall(text or ""):
         rel = raw[2:] if raw.startswith("./") else raw
-        if PATHLIKE.match(raw) and not (Path(root) / rel).exists() and rel not in out:
+        if not PATHLIKE.match(raw) or (Path(root) / rel).exists() or rel in out:
+            continue
+        # A path, not a branch or package name: it has a file extension, or its first folder exists here.
+        last, first = rel.rstrip("/").split("/")[-1], rel.split("/")[0]
+        if re.search(r"\.[A-Za-z0-9]{1,5}$", last) or ("/" in rel and (Path(root) / first).is_dir()):
             out.append(rel)
     return out
 

@@ -73,7 +73,7 @@ class ProjectMap(Hooked):
         self.assertEqual(outside.read_text(), "# x\n")
 
     def test_broken_pointers_reported_not_invented(self):
-        self.wb("map", "set", "Map", "- Spec: `docs/spec.md`\n- Code: `src`")
+        self.wb("map", "set", "Map", "- Spec: `docs/spec.md`\n- Code: `src`\n- Branch: `claude/topic-x`")
         code, out = self.wb("map")
         self.assertIn("docs/spec.md", out)
         self.assertEqual(pm.broken_pointers(self.root), ["docs/spec.md"])
