@@ -641,3 +641,25 @@ class ActiveHistorical(Hardening):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EndMoment(unittest.TestCase):
+    """A date ends when its day begins (UTC); a moment with a zone ends exactly then; ambiguity keeps the entry."""
+
+    def test_date_and_moment_semantics(self):
+        from datetime import datetime, timezone
+        from workbook.lifecycle import end_moment
+        self.assertEqual(end_moment("2026-12-09"), datetime(2026, 12, 9, tzinfo=timezone.utc))
+        self.assertEqual(end_moment("2026-12-09T08:00Z"), datetime(2026, 12, 9, 8, tzinfo=timezone.utc))
+        self.assertEqual(end_moment("2026-12-09T09:00+01:00"), datetime(2026, 12, 9, 8, tzinfo=timezone.utc))
+        self.assertIsNone(end_moment("2026-12-09T08:00"))  # no zone: ambiguous
+        self.assertIsNone(end_moment("soon"))
+
+    def test_a_moment_in_the_past_expires_and_one_in_the_future_holds(self):
+        from workbook import lifecycle
+        past = {"id": "x", "until": {"date": "2000-01-01T00:00Z"}}
+        future = {"id": "y", "until": {"date": "2999-01-01T08:00Z"}}
+        unreadable = {"id": "z", "until": {"date": "2000-01-01T08:00"}}
+        self.assertIn("has passed", lifecycle.condition_met(Path("."), past))
+        self.assertIsNone(lifecycle.condition_met(Path("."), future))
+        self.assertIsNone(lifecycle.condition_met(Path("."), unreadable))

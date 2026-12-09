@@ -239,18 +239,15 @@ class LifecycleTest(Project):
             fh.write("\n- The store is created at `.workbook/entries.json` on first use.\n")
         self.assertNotIn(".workbook/entries.json", lifecycle.session_report(Workbook(self.root)))
 
-    def test_unused_scoped_rule_is_offered_once(self):
+    def test_non_use_never_suggests_retirement(self):
+        """Product decision: a rule that applied to nothing for many sessions is not evidence it is obsolete."""
         self.wb("remember", "legacy/ stays ASCII-only.", "--paths", "legacy")
-        self.wb("remember", "scripts/ stay POSIX sh.", "--paths", "scripts", "--new")
         wb = Workbook(self.root)
-        for n in range(lifecycle.UNUSED_AFTER):
+        for n in range(30):
             wb.journal("session", session=f"s{n}")
-            if n == 3:
-                wb.journal("applied", session="s3", id=wb.active()[1]["id"])
         report = lifecycle.session_report(Workbook(self.root))
-        self.assertIn(wb.active()[0]["id"], report)
-        self.assertNotIn(wb.active()[1]["id"], report)  # it applied to a change: in use
-        self.assertNotIn("has not applied", lifecycle.session_report(Workbook(self.root)))  # offered once
+        self.assertNotIn(wb.active()[0]["id"], report)
+        self.assertEqual(len(Workbook(self.root).active()), 1)
 
     def test_stale_reference_with_rename(self):
         sh(self.root, "git", "mv", "scripts/build.sh", "scripts/package.sh")

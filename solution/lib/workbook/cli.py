@@ -154,13 +154,13 @@ def _until(wb, a):
             raise SystemExit(f"wb: not recorded. {why}.")
         return snap
     if a.until_date:
-        try:
-            day = datetime.strptime(a.until_date, "%Y-%m-%d").date()
-        except ValueError:
-            raise SystemExit(f"wb: --until-date {a.until_date!r} is not a date (YYYY-MM-DD)")
-        if day <= datetime.now(timezone.utc).date():
+        moment = lifecycle.end_moment(a.until_date)
+        if moment is None:
+            raise SystemExit(f"wb: --until-date {a.until_date!r} is not a date (YYYY-MM-DD) or a moment with a zone "
+                             "(YYYY-MM-DDTHH:MMZ or YYYY-MM-DDTHH:MM+01:00)")
+        if moment <= datetime.now(timezone.utc):
             raise SystemExit(f"wb: --until-date {a.until_date} is not in the future: the entry would expire at once")
-        return {"date": a.until_date}
+        return {"date": a.until_date.strip()}
     if a.until_gone:
         return {"gone": normalize_paths([a.until_gone])[0].replace("/**", "")}
     return None
@@ -379,6 +379,9 @@ def _family_ref(wb, e):
     return f"  family: `{fid}`"
 
 
+GUARD_SCOPE = "recognized writes blocked; reads are not blocked by Workbook"
+
+
 def describe(wb, e, idx=None):
     status = e.get("status", "active")
     label = f"`{e['id']}` ({e['kind']})" + (f" [{status.upper()}]" if status != "active" else "")
@@ -397,7 +400,7 @@ def describe(wb, e, idx=None):
             line += f": {e['ended_why']}"
         lines.append(line)
     if e.get("paths"):
-        lines.append(f"  applies to: {', '.join(e['paths'])}" + (" (edits blocked)" if e.get("enforce") == "block" else
+        lines.append(f"  applies to: {', '.join(e['paths'])}" + (f" ({GUARD_SCOPE})" if e.get("enforce") == "block" else
                                                                 ", no edits" if e.get("no_edit") else ""))
     if e.get("terms"):
         lines.append(f"  terms: {', '.join(e['terms'])}")
@@ -477,7 +480,7 @@ def cmd_list(wb, a):
     for e in shown:
         status = "" if e.get("status", "active") == "active" else f" [{e['status']}: {e.get('ended_why', '')}]"
         scope = f" paths={','.join(e['paths'])}" if e.get("paths") else ""
-        enforce = " BLOCK" if e.get("enforce") == "block" else ""
+        enforce = f" BLOCK ({GUARD_SCOPE})" if e.get("enforce") == "block" else ""
         print(f"{e['id']}  {e['kind']}{scope}{enforce}{status}\n    {e['text']}"
               + (f"\n    why: {e['why']}" if e.get("why") else "")
               + f"\n    {e.get('who', '')}, {e.get('when', '')}; violations {e.get('violations', 0)}")
@@ -609,7 +612,8 @@ def main(argv=None):
     r.add_argument("--enforce", choices=("inform", "block"), default="inform",
                    help="block: edits under --paths are refused (use with --no-edit)")
     r.add_argument("--until-merged", metavar="BRANCH", help="ends when BRANCH is merged")
-    r.add_argument("--until-date", metavar="YYYY-MM-DD", help="ends on this date")
+    r.add_argument("--until-date", metavar="WHEN",
+                   help="ends when this day begins (YYYY-MM-DD, UTC) or at this moment (YYYY-MM-DDTHH:MMZ, or with +HH:MM)")
     r.add_argument("--until-gone", metavar="PATH", help="ends when PATH no longer exists")
     r.add_argument("--replaces", action="append", metavar="REF", help="entry id or FILE:LINE this replaces")
     r.add_argument("--new", action="store_true", help="record even though similar lines exist")

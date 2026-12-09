@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# new-take: make a fresh copy of the Harbor demo project for one recording take.
+#
+# Usage: demo/new-take <target-dir>
+#
+# Copies demo/harbor/ (and nothing else from this repo) into <target-dir>, makes it
+# a git repository with one "Harbor baseline" commit, and prints how to start.
+# The target must not exist yet and must lie outside this repo: try-plugin refuses
+# projects inside the plugin repo.
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd -P)"
+source_dir="$repo/demo/harbor"
+
+if [ $# -ne 1 ]; then
+  echo "Usage: demo/new-take <target-dir>" >&2
+  exit 2
+fi
+target="$1"
+
+if [ -e "$target" ]; then
+  echo "new-take: $target already exists; pick a new folder for each take." >&2
+  exit 2
+fi
+
+parent="$(dirname "$target")"
+if [ ! -d "$parent" ]; then
+  echo "new-take: folder $parent does not exist." >&2
+  exit 2
+fi
+target="$(cd "$parent" && pwd -P)/$(basename "$target")"
+
+case "$target/" in "$repo"/*)
+  echo "new-take: $target is inside the workbook repo; choose a folder outside $repo." >&2
+  exit 2 ;;
+esac
+
+mkdir "$target"
+cp -R "$source_dir/." "$target/"
+# Leftovers from running the fixture in place are not part of the project.
+find "$target" -name __pycache__ -type d -prune -exec rm -rf {} +
+
+cd "$target"
+git init -q -b main
+git config user.name "Harbor Demo"
+git config user.email "demo@harbor.invalid"
+git config commit.gpgsign false
+git add -A
+git commit -q -m "Harbor baseline"
+
+echo "Harbor take ready in $target"
+echo
+echo "Next:"
+echo "  cd $target"
+echo "  $repo/try-plugin ."

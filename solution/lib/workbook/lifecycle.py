@@ -87,14 +87,29 @@ def condition_met(root, entry):
             if how:
                 return f"branch `{branch}` was {how} into `{into}` (and since deleted)"
     if u.get("date"):
-        try:
-            if datetime.now(timezone.utc).date() >= datetime.strptime(u["date"], "%Y-%m-%d").date():
-                return f"the date {u['date']} has come"
-        except ValueError:
-            pass
+        moment = end_moment(u["date"])
+        if moment is not None and datetime.now(timezone.utc) >= moment:
+            return f"the date {u['date']} has come" if "T" not in u["date"] else f"{u['date']} has passed"
     if u.get("gone") and not (root / u["gone"]).exists() and not (root / u["gone"]).is_symlink():
         return f"`{u['gone']}` no longer exists"
     return None
+
+
+def end_moment(text):
+    """When an `until` date ends, as an aware UTC datetime; None if unreadable (the entry then stays active).
+
+    A date alone (2026-12-09) ends when that day begins, 00:00 UTC. A moment (2026-12-09T08:00Z or
+    2026-12-09T09:00+01:00) ends exactly then. A time without a zone is refused when recorded: it is ambiguous."""
+    text = (text or "").strip()
+    try:
+        if "T" not in text:
+            return datetime.strptime(text, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        moment = datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith(("Z", "z")) else text)
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        return None
+    return moment.astimezone(timezone.utc)
 
 
 def ahead_of(root, into, tip):
@@ -358,22 +373,6 @@ def stale_references(wb):
     return found
 
 
-UNUSED_AFTER = 10  # sessions in which a scoped rule applied to nothing before it is offered for retirement
-
-
-def unused(wb):
-    """Scoped entries that applied to no write in the last UNUSED_AFTER sessions on this machine (journal), and
-    were not offered for retirement in that time. Entries without paths cannot be measured, so are never offered."""
-    events = wb.read_journal()
-    starts = [ev["t"] for ev in events if ev.get("kind") == "session"]
-    if len(starts) < UNUSED_AFTER:
-        return []
-    since = starts[-UNUSED_AFTER]
-    recent = {ev.get("id") for ev in events if ev.get("t", "") >= since
-              and ev.get("kind") in ("applied", "briefed", "violation", "retire-offered")}
-    return [e for e in wb.active() if e.get("paths") and e.get("when", "")[:16] <= since[:16] and e["id"] not in recent]
-
-
 def evidence_changed(wb, journal_offers=True):
     """Entries resting on a file (`--evidence`) that changed since: their claim may no longer hold. Not an expiry:
     a changed dependency file does not prove a workaround obsolete. Offered once per change."""
@@ -432,12 +431,6 @@ def session_report(wb, full=False, journal_offers=True):
                     f"`wb forget {e['id']} --why \"...\"`; if what it names moved, re-record it with `--replaces {e['id']}`.")
     groups.append(gone)
     groups.append(evidence_changed(wb, journal_offers))
-    idle = unused(wb)
-    for e in idle if journal_offers else []:  # `wb check` shows them without using up the session-start offer
-        wb.journal("retire-offered", id=e["id"])
-    groups.append([f"- `{e['id']}` ({', '.join(e['paths'])}) applied to no change in the last {UNUSED_AFTER} sessions: "
-                   f"\"{e['text']}\". Not using a rule is no evidence it is wrong; mention it to the user only if you "
-                   "see a reason it no longer holds." for e in idle])
     stale = []
     for st in stale_references(wb):
         hint = (f" git shows it was renamed to `{st['renamed_to']}` in {st['commit']}." if st["renamed_to"]

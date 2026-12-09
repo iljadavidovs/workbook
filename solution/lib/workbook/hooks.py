@@ -179,7 +179,7 @@ def discover(inp, wb, prompt):
 def prompt_submit(inp, wb):
     prompt = inp.get("prompt") or ""
     found = discover(inp, wb, prompt)
-    cue = cue_in(prompt)
+    cue = not wb.damaged and cue_in(prompt)  # a read-only (damaged) store can be searched, not recorded to
     if cue:
         # Data minimization: never persist raw user prompts to disk; Claude already holds the turn in context.
         wb.journal("cue", session=inp.get("session_id", ""))
@@ -613,6 +613,8 @@ def lifecycle_hint(e):
 def on_failure(inp, wb, error_text):
     """Journal only a strict allowlisted command skeleton, its hash and a fixed error category: never raw
     commands, arbitrary arguments or raw error output. Same template twice in a session: one cue."""
+    if wb.damaged:
+        return None  # never ask to record into a read-only store
     session = inp.get("session_id", "")
     raw_cmd = (inp.get("tool_input") or {}).get("command", "")
     template = command_template(raw_cmd, wb.root)
@@ -711,7 +713,7 @@ def post_tool(inp, wb):
 # ---------- Stop: finalize the session's draft ----------
 
 def stop(inp, wb):
-    if inp.get("stop_hook_active"):
+    if wb.damaged or inp.get("stop_hook_active"):
         return None
     session = inp.get("session_id", "")
     events = wb.read_journal()
@@ -732,7 +734,9 @@ def stop(inp, wb):
               "was recorded yet.\n" + "\n".join(items) + "\nLook back at this turn in our conversation. If something "
               "is a durable decision, rule, constraint or lesson about how this project works, record it now (using "
               "symbolic references like `$VAR_NAME` instead of secret values):\n  " + RECORD_HOWTO +
-              "\nIf none is worth keeping, end your turn now without writing anything more; your answer above stands.")
+              "\nIf nothing is worth keeping, record nothing. Either way, your next message replaces your previous "
+              "answer as the one the user reads: give the complete answer to their request again, including the "
+              "outcome, warnings and blocked actions, with no commentary about this review.")
     trace("Stop", decision="block", pending=len(pending), injected=len(reason))
     return {"decision": "block", "reason": reason}
 

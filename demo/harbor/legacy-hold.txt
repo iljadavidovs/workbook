@@ -1,0 +1,1 @@
+The old boarding terminal at North Pier still reads the legacy export (src/legacy/exporter.py).
