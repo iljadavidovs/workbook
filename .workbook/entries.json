@@ -189,7 +189,9 @@
       "date": "2026-12-09"
     },
     "id": "deadline-wed-dec-2026-f240",
-    "status": "active"
+    "status": "superseded",
+    "ended": "2026-12-09T03:04:42Z",
+    "ended_why": "replaced by `deadline-wed-dec-2026-1697`"
   },
   {
     "kind": "rule",
@@ -1393,5 +1395,38 @@
     "part_of": "evaluation-lessons",
     "id": "dogfooding-repo-ran-only-6fc1",
     "status": "active"
+  },
+  {
+    "kind": "constraint",
+    "text": "Deadline: Wed 9 Dec 2026, 09:00 CET (08:00 UTC). Scoring reads the main branch as it stands at the deadline.",
+    "why": "Challenge rules: scoring is on the main branch at the submission deadline. Re-recorded with the exact end moment: the date-only condition ended it at 00:00 UTC, eight hours early.",
+    "who": "challenge brief",
+    "when": "2026-12-09T03:04:42Z",
+    "source": "conversation",
+    "enforce": "inform",
+    "until": {
+      "date": "2026-12-09T08:00Z"
+    },
+    "terms": [
+      "deadline",
+      "freeze",
+      "main",
+      "scored",
+      "submission"
+    ],
+    "links": [
+      {
+        "rel": "see",
+        "to": "docs/challenge/brief.md"
+      }
+    ],
+    "id": "deadline-wed-dec-2026-1697",
+    "status": "active",
+    "supersedes": [
+      {
+        "id": "deadline-wed-dec-2026-f240",
+        "text": "Deadline: Wed 9 Dec 2026, 09:00 CET (08:00 UTC). Scoring reads the main branch as it stands at the deadline."
+      }
+    ]
   }
 ]
