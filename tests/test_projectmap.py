@@ -85,7 +85,7 @@ class ProjectMap(Hooked):
         self.wb("map", "set", "Purpose", "Ferry tickets.")
         self.assertIn("Ferry tickets.", str(self.run_hook("session_start", {"session_id": "c", "source": "startup"})))
         claude = self.root / "CLAUDE.md"
-        claude.write_text(claude.read_text() + "\n@WORKBOOK.md\n")
+        claude.write_text(claude.read_text() + "\nStart here: @WORKBOOK.md is the project map.\n")
         self.assertNotIn("Ferry tickets.", str(self.run_hook("session_start", {"session_id": "d", "source": "startup"})))
 
     def test_stop_reviews_the_map_after_a_meaningful_change_once(self):

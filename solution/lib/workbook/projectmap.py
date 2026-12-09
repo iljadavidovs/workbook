@@ -153,11 +153,11 @@ def orientation(root):
         return ""
     claude = Path(root) / "CLAUDE.md"
     try:
-        if claude.is_file() and re.search(r"(?m)^@(?:\./)?WORKBOOK\.md\s*$", claude.read_text(encoding="utf-8")):
+        if claude.is_file() and re.search(r"(?<![\w/@])@(?:\./)?WORKBOOK\.md\b", claude.read_text(encoding="utf-8")):
             return ""
     except (OSError, UnicodeDecodeError):
         pass
-    text = MARKER_RE.sub("", read(root)).strip()
+    text = re.sub(r"\n{3,}", "\n\n", MARKER_RE.sub("", read(root))).strip()
     if len(text) > INJECT_MAX:
         heads = ", ".join(t for t, _ in sections(text))
         return (f"[workbook] Project map: {MAP_FILE} (sections: {heads}). Read it for purpose, state and where "
