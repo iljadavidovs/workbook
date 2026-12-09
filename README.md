@@ -65,11 +65,12 @@ Claude runs `wb` itself, guided by the plugin's Skill. You can run it too:
 
 ## Demo
 
-Two short videos, filmed from one real Claude Code take on the demo app Harbor (captions only; sped-up parts are labelled):
-- **[The next shift](demo/video/workbook-A-the-next-shift-polished.mp4)** (2:52). A rule said in passing is applied in a new session with its reason. A temporary hold blocks an edit until its file is removed. A changed convention replaces the old rule, and the history is kept.
-- **[I told it once](demo/video/workbook-C-i-told-it-once-polished.mp4)** (0:56). The same story, starting from the payoff.
+**[The next shift](https://youtu.be/p8c5V10zTyQ)** (2:52) is filmed from one real Claude Code take on the demo app Harbor, with captions only; sped-up parts are labelled. In it:
+- a rule said in passing is applied in a new session, with its reason;
+- a temporary hold blocks an edit until its file is removed;
+- a changed convention replaces the old rule, and the history is kept.
 
-The first cuts of the same take are in [`demo/video/`](demo/video/). To try the story yourself:
+To try the story yourself:
 
 ```bash
 demo/new-take /tmp/harbor-take

@@ -10,7 +10,7 @@ A Claude Code plugin (`workbook`) that gives Claude a project memory that compou
 
 ## Current state
 
-Release 0.2.0 on main, plugin revision `d53fc04` (fallback: the earlier release candidate, commit `744ea2f`). Functional benchmark on `d53fc04`, Sonnet: populated 103/103, empty 102/102; Opus subset 37/37 (`docs/eval/experiments.md`, C5). Knowledge Compounding Benchmark (C6, `docs/eval/compounding.md`), 90 runs: every arm with the project's knowledge 15/15, cold arms 9/15. Workbook equals a well-organised flat CLAUDE.md on correctness and costs about 14 % more per run (negative result kept). Videos from one real take in `demo/video/`: polished cuts (A 2:52, C 0:56, linked from the README) and the first cuts (A 2:50, C 1:09). Recording and editing tools archived in git history (runbook section 8). Release texts and owner checklist: `docs/release/submission.md`. Eligibility of other AI models confirmed by the owner (`docs/provenance.md`).
+Release 0.2.0 on main, plugin revision `d53fc04` (fallback: the earlier release candidate, commit `744ea2f`). Functional benchmark on `d53fc04`, Sonnet: populated 103/103, empty 102/102; Opus subset 37/37 (`docs/eval/experiments.md`, C5). Knowledge Compounding Benchmark (C6, `docs/eval/compounding.md`), 90 runs: every arm with the project's knowledge 15/15, cold arms 9/15. Workbook equals a well-organised flat CLAUDE.md on correctness and costs about 14 % more per run (negative result kept). Demonstration: "The next shift" (polished, 2:52), hosted at https://youtu.be/p8c5V10zTyQ and linked from the README. MP4 cuts and the recording tools are archived in git history (commit `671528a`; runbook sections 6 to 8). Eligibility of other AI models confirmed by the owner (`docs/provenance.md`).
 
 ## Map
 
@@ -19,9 +19,9 @@ Release 0.2.0 on main, plugin revision `d53fc04` (fallback: the earlier release 
 - Challenge spec: `docs/challenge/brief.md`; platform research: `docs/research/capabilities.md`
 - Concept: `docs/design/concept.md`; decisions D1–D23: `docs/design/decisions.md`
 - Evaluation: `docs/eval/strategy.md`, `docs/eval/experiments.md`, `docs/eval/discoveries.md`, compounding benchmark `docs/eval/compounding.md`; harness `evals/` (`evals/README.md`, field trials `evals/field.py`)
-- Demo: `demo/harbor` (fixture), `demo/new-take` (copy a take), `demo/rehearse.py` (headless rehearsal), videos `demo/video/`; runbook `docs/demo/recording-runbook.md`, evidence `docs/demo/rehearsals.md`
+- Demo: `demo/harbor` (fixture), `demo/new-take` (copy a take), `demo/rehearse.py` (headless rehearsal), take timeline `demo/video/take-events.jsonl`; runbook `docs/demo/recording-runbook.md`, evidence `docs/demo/rehearsals.md`
 - Contributions and methods: `docs/provenance.md`
-- Hand-in: `README.md`, release texts and checklist `docs/release/submission.md`; checks `./check`; try on another project `./try-plugin <folder>`
+- Hand-in: `README.md`; checks `./check`; try on another project `./try-plugin <folder>`
 - Handoff notes: `docs/handoff/2026-12-09-final-sprint-handoff.md`
 
 ## Workflow
@@ -30,6 +30,5 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 
 ## Next steps
 
-1. Owner chooses the video pair, hosts it, then removes the MP4s from the tree and links the hosted copies (`docs/release/submission.md`).
-2. Owner decides when to make the repository public (it stays private until then); then test the marketplace install from GitHub.
-3. Later scope: a multi-session compounding experiment (Experiment C), version/lockfile end conditions, entry-local aliases, family pages.
+1. Owner decides when to make the repository public (it stays private until then); then test the marketplace install from GitHub.
+2. Later scope: a multi-session compounding experiment (Experiment C), version/lockfile end conditions, entry-local aliases, family pages.

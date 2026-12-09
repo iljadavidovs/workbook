@@ -96,7 +96,9 @@ P03's question and answer (0:00–0:06), P01 and its saved rule (0:06–0:22), `
 
 ## 6. The filmed take (9 Dec, 03:55 UTC)
 
-The videos in `demo/video/` were recorded by the integration session itself, not by hand:
+The videos were recorded by the integration session itself, not by hand. On 9 Dec the MP4 files were removed from the working tree. Git history keeps every cut, last at commit `671528a` in `demo/video/`, and the take's timeline `demo/video/take-events.jsonl` stays in the tree. The published demonstration is the polished A, at https://youtu.be/p8c5V10zTyQ. C is a separate product-launch asset, kept outside the repository.
+
+The cuts as filmed:
 
 - **A, "The next shift"**: `demo/video/workbook-A-the-next-shift.mp4`, 2:50, 1920×1080, 24 fps, no audio.
 - **C, "I told it once"**: `demo/video/workbook-C-i-told-it-once.mp4`, 1:09, the same take.
@@ -129,7 +131,7 @@ The videos in `demo/video/` were recorded by the integration session itself, not
 
 ## 7. Polished cuts (9 Dec, 04:50 UTC)
 
-The polished cuts are new edits of the same take. The originals stay in `demo/video/` unchanged:
+The polished cuts are new edits of the same take, and the originals were left unchanged. All four cuts are in history at `671528a`:
 - `workbook-A-the-next-shift-polished.mp4`, 2:52;
 - `workbook-C-i-told-it-once-polished.mp4`, 0:56.
 
