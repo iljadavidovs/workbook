@@ -10,7 +10,7 @@ A Claude Code plugin (`workbook`) that gives Claude a project memory that compou
 
 ## Current state
 
-Release 0.2.0 on main, plugin revision `d53fc04` (fallback tag `v0.2.0-rc1` = `744ea2f`). Final hardening ported from Astra C4.2: a vanished store is recovered from its copy, repair keeps no archive, exceptions follow the rule revision. Final Sonnet eval on `d53fc04` with the corrected (behavioural) CSV grader: populated 103/103, empty 102/102; Opus subset 37/37 (`docs/eval/experiments.md`, C5). Demo videos filmed from one real take: `demo/video/` (A 2:50, C 1:09). Eligibility of other AI models confirmed by the owner through the hackathon group (`docs/provenance.md`).
+Release 0.2.0 on main, plugin revision `d53fc04` (fallback: the earlier release candidate, commit `744ea2f`). Final hardening ported from Astra C4.2: a vanished store is recovered from its copy, repair keeps no archive, exceptions follow the rule revision. Final Sonnet eval on `d53fc04` with the corrected (behavioural) CSV grader: populated 103/103, empty 102/102; Opus subset 37/37 (`docs/eval/experiments.md`, C5). Demo videos filmed from one real take: `demo/video/` (A 2:50, C 1:09). Eligibility of other AI models confirmed by the owner through the hackathon group (`docs/provenance.md`).
 
 ## Map
 
