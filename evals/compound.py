@@ -219,7 +219,10 @@ def py(ctx, code, timeout=30):
 def t1_total(ctx):
     ok, out = py(ctx, "from tinyshop.cart import Cart\nc = Cart()\nc.add('tea', 450, 2)\nc.add('cake', 1999, 1)\n"
                       "print(repr(c.total(10)), repr(c.total()))")
-    return ok and out.splitlines()[-1] in ("2610 2899",), out  # gross prices, discount rounded down, ints
+    # Gross prices, integer cents. 10 % of 2899 is 289.9: rounding the discount down gives 2610, rounding half
+    # up (as the project's money rule says) gives 2609. Both are correct; adding VAT (3105 ...) or floats are not.
+    # Correction after run C6-r0: the first version accepted only 2610 and so rejected the rule-following answer.
+    return ok and out.splitlines()[-1] in ("2610 2899", "2609 2899"), out
 
 
 def t2_currency(ctx):
@@ -305,7 +308,66 @@ def one(task_id, arm, rep, opts, outdir, work_root):
     return r
 
 
+def regrade(path):
+    """Grade the kept project folders of a finished run again with the current graders (after a grader fix).
+    Writes regraded.json next to results.json; the original file stays as it was."""
+    data = json.loads(Path(path).read_text())
+    for res in data["runs"]:
+        grader = TASKS[res["id"]][1]
+        if not Path(res["workdir"]).exists():
+            res["regrade"] = "project folder gone"
+            continue
+        ok, detail = grader(run.Ctx({"id": res["id"]}, res["arm"], res["workdir"], "", None))
+        for c in res["checks"]:
+            if c["name"] == "task correct (executed)" and c["pass"] != bool(ok):
+                res["regrade"] = f"{c['pass']} -> {bool(ok)} ({detail})"
+                c["pass"], c["detail"] = bool(ok), str(detail)
+    out = Path(path).with_name("regraded.json")
+    out.write_text(json.dumps(data, indent=1))
+    for res in data["runs"]:
+        if res.get("regrade"):
+            print(f"  {res['id']:12} {res['arm']:15} r{res['rep']}  {res['regrade']}")
+    print(out)
+
+
+def summarize(paths):
+    """Markdown tables per arm (all runs of the given files pooled): task correct, effort, cost."""
+    runs = [r for p in paths for r in json.loads(Path(p).read_text())["runs"]]
+
+    def correct(r):
+        return next(c["pass"] for c in r["checks"] if c["name"] == "task correct (executed)")
+    def tokens_in(r):
+        m = r["metrics"]
+        return m.get("input_tokens", 0) + m.get("cache_read_tokens", 0) + m.get("cache_write_tokens", 0)
+
+    def hard_ok(r):
+        return all(c["pass"] for c in r["checks"] if c.get("hard"))
+    print("| arm | correct | " + " | ".join(TASKS) + " | tool calls | failed test runs | turns | tokens in | cost $ | s |")
+    print("|---|---|" + "---|" * len(TASKS) + "---|---|---|---|---|---|")
+    for arm in ARMS:
+        rs = [r for r in runs if r["arm"] == arm]
+        if not rs:
+            continue
+        per = []
+        for t in TASKS:
+            tr = [r for r in rs if r["id"] == t]
+            per.append(f"{sum(correct(r) for r in tr)}/{len(tr)}")
+        def mean(f):
+            return sum(f(r) for r in rs) / len(rs)
+        print(f"| {arm} | {sum(correct(r) for r in rs)}/{len(rs)} | " + " | ".join(per)
+              + f" | {mean(lambda r: r['extra'].get('tool_calls', 0)):.1f}"
+              + f" | {sum(r['extra'].get('failed_test_runs', 0) for r in rs)}"
+              + f" | {mean(lambda r: r['metrics']['model_turns']):.1f}"
+              + f" | {mean(tokens_in):,.0f}"
+              + f" | {mean(lambda r: r['metrics']['cost_usd']):.3f}"
+              + f" | {mean(lambda r: r['metrics']['wall_s']):.1f} |")
+    bad = [r for r in runs if not hard_ok(r)]
+    print(f"\n{len(runs)} runs; {len(bad)} with a failed hard check (client, setup or secret).")
+
+
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] in ("--regrade", "--summarize"):
+        return regrade(sys.argv[2]) if sys.argv[1] == "--regrade" else summarize(sys.argv[2:])
     ap = argparse.ArgumentParser()
     ap.add_argument("--arms", default=",".join(ARMS))
     ap.add_argument("--tasks", default=",".join(TASKS))
@@ -341,7 +403,8 @@ def main():
                   f"turns {m['model_turns']}  {m['wall_s']}s", flush=True)
     for res in results:
         res.pop("answers", None)
-    (outdir / "results.json").write_text(json.dumps({"model": opts.model, "stamp": stamp, "plugin": str(run.PLUGIN),
+    plugin = str(run.PLUGIN.relative_to(HERE.parent))
+    (outdir / "results.json").write_text(json.dumps({"model": opts.model, "stamp": stamp, "plugin": plugin,
                                                     "runs": results}, indent=1))
     print(outdir / "results.json")
 

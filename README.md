@@ -22,6 +22,8 @@ Inside Claude Code the same is `/plugin marketplace add iljadavidovs/workbook`, 
 ./try-plugin /path/to/your/project
 ```
 
+The marketplace install has not yet been tested from GitHub: the repository is private until publication. The plugin itself was validated with `claude plugin validate`, `--plugin-dir` and `./try-plugin`.
+
 You need Python 3.9 or later and git. Workbook uses only the Python standard library, so there is nothing else to install. It is tested on Linux; macOS with zsh works through the session PATH file but has had less testing.
 
 ## A short example
@@ -131,6 +133,38 @@ Behavioural checks judge what Claude did. Infrastructure and hard checks confirm
 
 The run before the final hardening scored populated **101/103**. Both misses came from the grader: Claude wrote correct CSV code as `"%s;%s"`, and the old check matched source text. The grader now runs the generated function and reads the separator it actually writes, with tests for correct, wrong and misleading code. Re-grading that run's kept files gives 103/103. Vanilla wasn't re-run (79/102 at C4.1, below). The recording sequence was rehearsed headless three times, then filmed (`docs/demo/`). The plugin was also used on this repository itself (`docs/eval/experiments.md`, C4.3-D).
 
+### Does accumulated knowledge help? (Knowledge Compounding Benchmark)
+
+A separate benchmark ([method and full results](docs/eval/compounding.md)) gave the same five unseen tasks to fresh sessions in six arms:
+- **cold:** vanilla Claude Code, and Workbook with an empty store;
+- **knowledge:** the same 8 project facts (with reasons and scopes) either as a well-organised `CLAUDE.md` section or as Workbook entries;
+- **large:** both knowledge forms again, with 38 look-alike, scoped and superseded items added.
+
+None of the prompts mentions the knowledge. Every result is graded by running the code. That is 90 runs on Sonnet: 3 repetitions per arm and task.
+
+| Arm | Correct | Failed test runs | Cost per run |
+|---|---|---|---|
+| Vanilla | 9/15 | 2 | $0.046 |
+| Workbook, empty | 9/15 | 6 | $0.049 |
+| Flat `CLAUDE.md` with the knowledge | **15/15** | 0 | $0.042 |
+| Workbook with the knowledge | **15/15** | 0 | $0.048 |
+| Flat, large (46 items) | **15/15** | 0 | $0.052 |
+| Workbook, large (46 items) | **15/15** | 0 | $0.061 |
+
+What it shows:
+- Without the knowledge, Claude added VAT to prices that already included it, and fixed a typo in a file frozen on main. It did each in 6 of 6 runs.
+- With the knowledge, in either form, it never did.
+- On the same knowledge, Workbook matched a well-organised flat `CLAUDE.md` on correctness and cost about 14 % more per run. At 46 items its family lookups made it the most expensive arm.
+
+So the gain comes from having the knowledge at the start of a session; Workbook's format alone adds none. Workbook's part is getting that knowledge there and keeping it right: recorded from conversation, scoped, expiring, superseded with history, and enforced when ignored. The functional benchmark above measures that part.
+
+Limits:
+- The knowledge is synthetic, seeded as if earlier sessions had recorded it.
+- One small fixture, five tasks (two of them decide the result) and one model.
+- A multi-session acquisition experiment was not run.
+
+One grader error was found and corrected after the first repetition. It is disclosed in the method.
+
 **Historical: C4.1** (the revision before the final integration). Official run, Sonnet, 18 scenarios, 102 checks:
 
 | Job | Vanilla | Workbook, empty | Workbook, populated |
@@ -172,8 +206,8 @@ Developed in Claude Code sessions in this repository, with a work log in `.workl
 
 - `solution/`: the plugin (`bin/wb`, `hooks/`, `lib/workbook/`, `skills/workbook/`).
 - `tests/`: unit and regression tests (`python3 -m unittest discover -s tests`).
-- `evals/`: scenario runner, fixture project and field trials.
+- `evals/`: scenario runner, fixture project, field trials and the compounding benchmark (`compound.py`).
 - `docs/`: concept, decisions, eval strategy and experiments.
-- `demo/`: Harbor, the small ferry-ticket app used for the demo video, and `demo/new-take`, which copies it into a fresh git repository outside this one. The videos are in `demo/video/` (A "The next shift", 2:50; C "I told it once", 1:09), and the tools that recorded them are in `demo/recording/`.
+- `demo/`: Harbor, the small ferry-ticket app used for the demo video, and `demo/new-take`, which copies it into a fresh git repository outside this one. The videos are in `demo/video/`: A "The next shift" (2:50) and C "I told it once" (1:09), with polished cuts of the same take (`-polished`, 2:48 and 0:56), and the tools that recorded them are in `demo/recording/`.
 - `WORKBOOK.md`: this project's own map, kept with `wb map`.
 - `.worklog/`: the work log.

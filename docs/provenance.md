@@ -39,6 +39,8 @@ Our own changes in the integration: exact end moments for `--until-date`, remova
 - **Dogfooding (9 Dec):** fresh headless Claude Code sessions (Sonnet) in a worktree of this repository, with the plugin loaded via `--plugin-dir`. They were started by the orchestrating session with task prompts that relayed the owner's decisions. Their changes were merged as their own commits.
 - **Harbor rehearsals:** `demo/rehearse.py`, also headless Claude Code (Sonnet).
 - **Demo videos (9 Dec):** filmed and cut by the integration session from one interactive Claude Code take (Sonnet 5.5) on a virtual display, against plugin revision `d53fc04`. The narrative and prompts come from the recording pack. The recording and edit scripts are in `demo/recording/`; the method and deviations are in `docs/demo/recording-runbook.md`, section 6.
+- **Knowledge Compounding Benchmark (9 Dec):** designed, frozen and run by the integration session (`evals/compound.py`, `docs/eval/compounding.md`): headless Claude Code with Sonnet, 90 runs. The synthetic knowledge and the tasks were written for it, not taken from a candidate.
+- **Polished video cuts (9 Dec):** re-edited by the integration session from the same take (`demo/recording/polish.py`; runbook section 7). Editing only, nothing re-recorded.
 
 ## Eligibility
 

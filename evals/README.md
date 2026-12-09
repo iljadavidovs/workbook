@@ -16,6 +16,12 @@ python3 evals/run.py --arm populated             # plugin, store seeded from eac
 - Plugin arms export `WORKBOOK_TRACE=<results>/<scenario>/trace.jsonl` so the plugin can log what it injected and blocked.
 - Known limit: parallel scenarios (`-j`) share `~/.claude` and the plugin data folder. The plugin must key its machine-local state by project path; use `-j 1` when debugging cross-talk.
 
+## Knowledge Compounding Benchmark
+
+`python3 evals/compound.py --reps 1` runs the same five unseen tasks in fresh sessions across six arms: vanilla, empty Workbook, flat `CLAUDE.md`, Workbook, and large variants of the last two. Method and results are in `docs/eval/compounding.md`.
+- `--summarize <results.json …>` prints the tables.
+- `--regrade <results.json>` grades a run's kept project folders again with the current graders. It writes `regraded.json` and leaves the original as it was.
+
 ## Field trials
 
 `evals/field.py` plays a realistic, ungraded workday on a real project (a public repo at a pinned commit, or this

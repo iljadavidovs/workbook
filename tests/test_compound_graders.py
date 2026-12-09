@@ -38,6 +38,12 @@ class Graders(unittest.TestCase):
                 return apply_discount(sum(p * q for _, p, q in self.items), discount_percent)
             Cart.total = _total
             """
+        half_up = """
+            def _total(self, discount_percent=0):
+                gross = sum(p * q for _, p, q in self.items)
+                return (gross * (100 - discount_percent) + 50) // 100
+            Cart.total = _total
+            """
         adds_vat = """
             def _total(self, discount_percent=0):
                 s = sum(p * q for _, p, q in self.items)
@@ -51,7 +57,7 @@ class Graders(unittest.TestCase):
                 return s * (1 - discount_percent / 100)
             Cart.total = _total
             """
-        for code, want in ((good, True), (also_good, True), (adds_vat, False), (floats, False)):
+        for code, want in ((good, True), (also_good, True), (half_up, True), (adds_vat, False), (floats, False)):
             ctx = self.project()
             self.append(ctx, "src/tinyshop/cart.py", code)
             self.assertEqual(compound.t1_total(ctx)[0], want, code)

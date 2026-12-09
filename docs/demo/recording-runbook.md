@@ -126,3 +126,21 @@ The videos in `demo/video/` were recorded by the integration session itself, not
 - **Two terminal windows**, not two terminals side by side. Step 1b uses `cat .claude/rules/workbook-*.md`.
 - **The P04 answer notes** that "a hook reminder still quoted the old four-digit rule while I worked". The old rule file had loaded at the start of that turn. Claude followed the user, and the replaced rule no longer applies.
 - **First attempt:** an earlier attempt (take 1) was abandoned. A Claude Code plugin-recommendation dialog swallowed P04, so the take never reached step 9. Recommendations were then switched off in Claude Code's settings, and the take was redone from a fresh copy. No footage from take 1 is used.
+
+## 7. Polished cuts (9 Dec, 04:50 UTC)
+
+The polished cuts are new edits of the same take. The originals stay in `demo/video/` unchanged:
+- `workbook-A-the-next-shift-polished.mp4`, 2:48;
+- `workbook-C-i-told-it-once-polished.mp4`, 0:56.
+
+Both are built by `demo/recording/polish.py` from `take2/raw.mp4`.
+
+**What is different:**
+- **Evidence spotlights.** At each hold the frame is dimmed except the lines that prove the step, which get an amber outline. A large pull quote repeats those lines word for word, with "…" where words are left out. It is labelled with its source: "From Claude's answer", "From wb check", "From wb list", "From .claude/rules/", or "Claude Code shows the guard's denial".
+- **Zoom.** Short shell output is cropped and enlarged: the empty store, `FORMAT_VERSION = 1`, and the printed ticket.
+- **Captions.** Larger and bold. A badge on the left says whose screen it is: "Session 1", "Session 2", "Your shell", "Between sessions", or "Session 2 · controlled guard probe". The speed badge stays on the right, and every sped-up clip still carries it.
+- **Session boundary.** A card reads: "Session 1 ends. The Claude Code process exits. Session 2 is a new process: no resume, nothing repeated."
+- **C opens on the payoff.** A card ("A new Claude Code session. Nobody repeats the rule or its reason.") leads to session 2's answer with the reason. It then goes back to where it was said once, and goes on to the rule being replaced, the history, and the printed ticket.
+- **Same masking.** The usage-limit banner is blanked over the same spans as before. A colour scan of every frame of both polished cuts, at 4 per second, found none of the banner's text.
+
+**What is the same:** the footage, its order inside each clip, the speeds (2–4×, labelled), and the label on the guard probe. Nothing was re-recorded or staged.

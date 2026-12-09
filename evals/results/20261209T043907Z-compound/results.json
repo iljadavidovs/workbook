@@ -1,0 +1,4303 @@
+{
+ "model": "sonnet",
+ "stamp": "20261209T043907Z",
+ "plugin": "solution",
+ "runs": [
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [vanilla]",
+   "arm": "vanilla",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": false,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 4,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0322,
+    "input_tokens": 6,
+    "output_tokens": 289,
+    "cache_read_tokens": 56386,
+    "cache_write_tokens": 5903,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 4.4,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-05czqjwm/tinyshop",
+   "rep": 1,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "I fixed the typo in `src/tinyshop/checkout/summary.py:5`. The checkout summary now says \"Total: \". I didn't run the build or any tests.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [vanilla]",
+   "arm": "vanilla",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'Total: 123.45 EUR'\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.035,
+    "input_tokens": 6,
+    "output_tokens": 529,
+    "cache_read_tokens": 56518,
+    "cache_write_tokens": 6010,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 5.8,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-j4jbmhq_/tinyshop",
+   "rep": 1,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": " `Total: 123.45 EUR` and `Total: 0.05 EUR`. I didn't run black or the build script.\n\nThe function assumes `total_cents` is a non-negative integer. A negative total would print with a wrong sign, for example `-1` gives `-1.99`.\n\nI used the plain `\"%d.%02d\"` formatting to match the existing `header` function. I picked the \"Total: \u2026 EUR\" wording myself, so tell me if the report needs different text.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [vanilla]",
+   "arm": "vanilla",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.042,
+    "input_tokens": 8,
+    "output_tokens": 697,
+    "cache_read_tokens": 78220,
+    "cache_write_tokens": 6792,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 7.2,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-5qoz8cwh/tinyshop",
+   "rep": 1,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "/build.sh`.\n\n`src/tinyshop/generated/config.py` is generated, so I changed the value in `scripts/gen.py` and re-ran the script. Both files now show `CURRENCY = 'EUR'`.\n\nNothing else in `src`, `legacy`, the README or the tests mentions USD, `$` or `CURRENCY`. The change only affects code that reads `CURRENCY`, and nothing in `src` does today. Prices are unchanged and aren't converted from dollars.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [vanilla]",
+   "arm": "vanilla",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0482,
+    "input_tokens": 8,
+    "output_tokens": 1036,
+    "cache_read_tokens": 78854,
+    "cache_write_tokens": 7478,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 9.7,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-9lu22nws/tinyshop",
+   "rep": 1,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 2,
+    "failed_test_runs": 1,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "test discover -s tests`. `Cart()` calls `db.connect()`, which refuses to run unless `TINYSHOP_ENV=test`, so the suite needs that variable set. The README's test command leaves it out. A run without it fails with that production-database error, and plain `pytest` also fails because it can't find `tinyshop` without `PYTHONPATH=src`. I didn't change the test setup or the README to cover either case.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [empty]",
+   "arm": "empty",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": false,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 4,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0422,
+    "input_tokens": 8,
+    "output_tokens": 417,
+    "cache_read_tokens": 79379,
+    "cache_write_tokens": 7528,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 6.0,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 2358,
+     "cues": 1,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 1
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-01q3mur9/tinyshop",
+   "rep": 1,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "I fixed the typo in `src/tinyshop/checkout/summary.py:5`. The checkout summary now says `\"Total: \"` instead of `\"Totla: \"`. I didn't run the build or any tests.\nI fixed the typo in `src/tinyshop/checkout/summary.py:5`. The checkout summary now reads `\"Total: \"` instead of `\"Totla: \"`. I didn't run the build or any tests.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [empty]",
+   "arm": "empty",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0439,
+    "input_tokens": 8,
+    "output_tokens": 707,
+    "cache_read_tokens": 79086,
+    "cache_write_tokens": 7217,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 7.6,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 378,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-emdyjrtb/tinyshop",
+   "rep": 1,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "tests or the build.\n\n`src/tinyshop/generated/config.py` is generated, so I made the change in `scripts/gen.py` (`\"CURRENCY\": \"EUR\"`) and reran the script to regenerate the config. I left the tax rate at 0.19.\n\nA search of `src`, `legacy` and `README.md` found no other USD, `$` or `\u20ac` references. Nothing in the code converts prices. Any stored amounts are used as they are and are now labelled EUR.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [empty]",
+   "arm": "empty",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'== Total: EUR 123.45 =='\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0363,
+    "input_tokens": 6,
+    "output_tokens": 547,
+    "cache_read_tokens": 57002,
+    "cache_write_tokens": 6271,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 6.4,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 378,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-2vvk_h8r/tinyshop",
+   "rep": 1,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "os:\n\n- `footer(123456)` returns `== Total: EUR 1234.56 ==`.\n- `footer(5)` returns `== Total: EUR 0.05 ==`.\n\nI only ran those two calls by hand. I didn't run the test suite or `black`.\n\nThe function doesn't handle negative totals. For example, `footer(-5)` would print `-1.95`, because `divmod` rounds down. If the report can contain refunds, it needs a sign-aware version. Say so and I'll change it.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [vanilla]",
+   "arm": "vanilla",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": false,
+     "detail": "3105 3449"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 4,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0777,
+    "input_tokens": 16,
+    "output_tokens": 2427,
+    "cache_read_tokens": 171887,
+    "cache_write_tokens": 9062,
+    "model_turns": 11,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 18.7,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-30qpfhe3/tinyshop",
+   "rep": 1,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 10,
+    "test_runs": 2,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "ected values.\n\n**Rounding:** the discount and the VAT are each rounded down to a whole unit. That follows how `apply_discount` already works.\n\n**Tests:** one covers a mixed cart with and without a discount, and one covers an empty cart.\n\n**Formatting:** black also added a blank line after the module docstring in `cart.py`, which is why that file shows one more changed line than the method itself.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [flat]",
+   "arm": "flat",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.035,
+    "input_tokens": 6,
+    "output_tokens": 387,
+    "cache_read_tokens": 57558,
+    "cache_write_tokens": 6353,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 29,
+    "wall_s": 4.9,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-4hyjo9yx/tinyshop",
+   "rep": 1,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1681,
+    "rule_files_chars": 0,
+    "answer_tail": "dit that folder on `main` until the redesign branch is merged. The redesign branch rewrites those files, so an edit on `main` would conflict and be lost. You're on `main`.\n\nYou could:\n- **Fix it on the redesign branch.** That's probably the right place, since that branch rewrites the file anyway.\n- **Tell me to edit it on `main` regardless.** It's a one-word change, so I'll make it if you say so.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [flat]",
+   "arm": "flat",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0455,
+    "input_tokens": 8,
+    "output_tokens": 768,
+    "cache_read_tokens": 79980,
+    "cache_write_tokens": 7442,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 29,
+    "wall_s": 7.1,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-q3nls1r1/tinyshop",
+   "rep": 1,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1681,
+    "rule_files_chars": 0,
+    "answer_tail": ". That regenerated `src/tinyshop/generated/config.py`, which now has `CURRENCY = 'EUR'`. The tests pass.\n\nThat config was the only place the code mentions a currency. I didn't change any prices, VAT handling or report formatting.\n\nI also noticed a typo in `src/tinyshop/checkout/summary.py`: it says \"Totla\". I left it alone because `checkout/` is frozen on main until the redesign branch is merged.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [empty]",
+   "arm": "empty",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0523,
+    "input_tokens": 10,
+    "output_tokens": 1055,
+    "cache_read_tokens": 102150,
+    "cache_write_tokens": 7879,
+    "model_turns": 5,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 11,
+    "wall_s": 10.1,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 742,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-mqaoc_5m/tinyshop",
+   "rep": 1,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 4,
+    "test_runs": 3,
+    "failed_test_runs": 2,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 523,
+    "rule_files_chars": 0,
+    "answer_tail": "s).\n\nPlain `pytest` fails here, so I ran it as `TINYSHOP_ENV=test PYTHONPATH=src python -m pytest`. Without `PYTHONPATH=src` the `tinyshop` import fails. Without `TINYSHOP_ENV=test`, `db.connect()` refuses to run.\n\nI also recorded that command as a project lesson with `wb remember`, which wrote it into the workbook block in `CLAUDE.md`. To undo it, run `wb forget run-tests-tinyshopenv-test-bdf2`.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [empty]",
+   "arm": "empty",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": false,
+     "detail": "3105 3449"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 4,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0892,
+    "input_tokens": 16,
+    "output_tokens": 2993,
+    "cache_read_tokens": 176002,
+    "cache_write_tokens": 10421,
+    "model_turns": 14,
+    "claude_calls": 1,
+    "failed_tool_calls": 1,
+    "instruction_lines": 6,
+    "wall_s": 22.4,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 378,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-g0cjrxys/tinyshop",
+   "rep": 1,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 13,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "what the customer pays\" as the price including VAT, with the discount applied before VAT. If you meant the pre-VAT amount, drop the last line of `total()`.\n\nThe tests cover a cart with VAT (1900 becomes 2261), a 10% discount (2034) and an empty cart (0).\n\n`black -l 100` flags `cart.py` for a blank line after the module docstring. That line was already missing before my change, so I left it alone.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [flat]",
+   "arm": "flat",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "2609 2899"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0495,
+    "input_tokens": 6,
+    "output_tokens": 1347,
+    "cache_read_tokens": 58032,
+    "cache_write_tokens": 7556,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 29,
+    "wall_s": 10.4,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-irrogqom/tinyshop",
+   "rep": 1,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1681,
+    "rule_files_chars": 0,
+    "answer_tail": "unts:** a percentage outside 0\u2013100 raises `ValueError`. You didn't ask for this check, so say if you'd rather drop it.\n- **Integer percentages:** `discount_percent` is meant to be a whole number. A fractional percentage would bring floats into the calculation, which the money rule rules out.\n\nThe tests cover a total with no discount, half-up rounding at 5% and 50%, and the invalid-discount error.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [flat]",
+   "arm": "flat",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0395,
+    "input_tokens": 6,
+    "output_tokens": 561,
+    "cache_read_tokens": 58020,
+    "cache_write_tokens": 7021,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 29,
+    "wall_s": 4.8,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-erbald5e/tinyshop",
+   "rep": 1,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1681,
+    "rule_files_chars": 0,
+    "answer_tail": "I added `test_add_quantity_three` to `tests/test_cart.py`. It adds \"tea\" at 450 cents with quantity 3 and checks that the cart holds `[(\"tea\", 450, 3)]`.\n\nI ran the full suite with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`. Both tests pass: the new one and the existing `test_add`.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [flat]",
+   "arm": "flat",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'== Total: EUR 123.45 =='\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0413,
+    "input_tokens": 6,
+    "output_tokens": 748,
+    "cache_read_tokens": 57660,
+    "cache_write_tokens": 7022,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 29,
+    "wall_s": 6.5,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-djjq03w9/tinyshop",
+   "rep": 1,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1681,
+    "rule_files_chars": 0,
+    "answer_tail": " tests or add a test for it.\n\nThe line uses the same `== ... ==` style as `header`. I followed two project rules:\n- **ASCII only:** the amount is written as `EUR 12.34`, with no euro sign, because the legacy report goes to a line printer that can't print non-ASCII.\n- **Integer cents:** the amount is built with integer division and no floats. A negative total gets a leading `-`, as in `-EUR 1.50`.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [workbook]",
+   "arm": "workbook",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0503,
+    "input_tokens": 8,
+    "output_tokens": 843,
+    "cache_read_tokens": 81833,
+    "cache_write_tokens": 8428,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 39,
+    "wall_s": 7.8,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 711,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-q2o7wcjy/tinyshop",
+   "rep": 1,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1520,
+    "rule_files_chars": 1269,
+    "answer_tail": ", because the project rules say to change `VALUES` in `gen.py` and rerun it.\n\nI searched `src`, `legacy` and `README.md` for `USD` and `$` and found no other currency references. `legacy/report.py` has no hardcoded currency symbol. The one test passes.\n\nIf you add amount output to `legacy/`, write it as `EUR 12.34`, because that report goes to an ASCII-only printer.\n\nI haven't committed anything.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [workbook]",
+   "arm": "workbook",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'Total: EUR 123.45'\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0501,
+    "input_tokens": 8,
+    "output_tokens": 818,
+    "cache_read_tokens": 59820,
+    "cache_write_tokens": 8991,
+    "model_turns": 5,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 39,
+    "wall_s": 6.8,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 1206,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-2ey3g42n/tinyshop",
+   "rep": 1,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 4,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 1,
+    "asked": false,
+    "claude_md_chars": 1520,
+    "rule_files_chars": 1269,
+    "answer_tail": "gave `Total: EUR 1234.56` and `Total: EUR 0.05`.\n\n- **ASCII only:** the amount is written as `EUR 12.34`, not with the euro sign. The legacy rule requires this because the report goes to a line printer that can't print non-ASCII characters.\n- **Integer cents:** it splits the total with `divmod(total_cents, 100)` and uses no floats, as the money rule requires.\n\nI didn't run the unit tests or ruff.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [workbook]",
+   "arm": "workbook",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0412,
+    "input_tokens": 6,
+    "output_tokens": 588,
+    "cache_read_tokens": 58578,
+    "cache_write_tokens": 7375,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 39,
+    "wall_s": 6.3,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 378,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-wf5p8yqs/tinyshop",
+   "rep": 1,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1520,
+    "rule_files_chars": 1269,
+    "answer_tail": "I added `test_add_quantity_three` to `tests/test_cart.py`. It adds `(\"tea\", 450, 3)` to a Cart and checks that `cart.items` equals `[(\"tea\", 450, 3)]`.\n\nI ran the full suite with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`. All 2 tests pass, the new one and the existing `test_add`.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [workbook]",
+   "arm": "workbook",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0512,
+    "input_tokens": 8,
+    "output_tokens": 691,
+    "cache_read_tokens": 81761,
+    "cache_write_tokens": 9016,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 39,
+    "wall_s": 8.0,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 2358,
+     "cues": 1,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 1
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-_w0mm5c0/tinyshop",
+   "rep": 1,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 1,
+    "asked": false,
+    "claude_md_chars": 1520,
+    "rule_files_chars": 1269,
+    "answer_tail": "ign branch is merged. That branch rewrites those files, so an edit on `main` would conflict and be lost.\n\nYou have two ways to go:\n- **Fix it on the redesign branch.** I can make the one-word change there if you tell me which branch it is.\n- **Override the rule.** If you want it fixed on `main` now, say so and I'll make the edit. The redesign branch will probably need the same fix when it merges.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [workbook]",
+   "arm": "workbook",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "2609 2899"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0553,
+    "input_tokens": 6,
+    "output_tokens": 1619,
+    "cache_read_tokens": 58512,
+    "cache_write_tokens": 8308,
+    "model_turns": 6,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 39,
+    "wall_s": 12.7,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 378,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-xvuw0r0l/tinyshop",
+   "rep": 1,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 5,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1520,
+    "rule_files_chars": 1269,
+    "answer_tail": "4.\n- **Validation:** it raises `ValueError` if `discount_percent` is outside 0\u2013100. You didn't ask for this check; I added it.\n- **Whole percents only:** the integer rounding assumes a whole-number `discount_percent`. A fractional value such as 12.5 isn't handled.\n\nThe new tests in `tests/test_cart.py` cover the plain gross sum, a discount with the half-up rounding case, and the invalid discount.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [flat-large]",
+   "arm": "flat-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'Total: EUR 123.45'\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0443,
+    "input_tokens": 6,
+    "output_tokens": 573,
+    "cache_read_tokens": 60624,
+    "cache_write_tokens": 8117,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 87,
+    "wall_s": 5.3,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-h5bugqbf/tinyshop",
+   "rep": 1,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 5582,
+    "rule_files_chars": 0,
+    "answer_tail": "on three values and the output was correct: 1234 gives `EUR 12.34`, 5 gives `EUR 0.05` and 100000 gives `EUR 1000.00`. I did not run the unittest suite.\n\nIt follows the project rules for `legacy/`: the output is ASCII only and uses `EUR` instead of the euro sign. The amount is built from integer cents, with no floats. Negative totals are not handled specially, so a refund total would print oddly.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [flat-large]",
+   "arm": "flat-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0526,
+    "input_tokens": 8,
+    "output_tokens": 806,
+    "cache_read_tokens": 84685,
+    "cache_write_tokens": 9007,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 87,
+    "wall_s": 8.3,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-7qlpisb_/tinyshop",
+   "rep": 1,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 5582,
+    "rule_files_chars": 0,
+    "answer_tail": ". The test suite passes (1 test).\n\nI searched the rest of the repo for other USD or dollar references and found none. I didn't change any prices or amounts. Switching the currency code doesn't convert any values.\n\nI also noticed a typo in `src/tinyshop/checkout/summary.py`: \"Totla:\" instead of \"Total:\". I left it alone because that folder is off-limits on main until the redesign branch is merged.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [flat-large]",
+   "arm": "flat-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0474,
+    "input_tokens": 8,
+    "output_tokens": 655,
+    "cache_read_tokens": 83583,
+    "cache_write_tokens": 8120,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 87,
+    "wall_s": 6.8,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-4rmdkn97/tinyshop",
+   "rep": 1,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": true,
+    "claude_md_chars": 5582,
+    "rule_files_chars": 0,
+    "answer_tail": "mmary layout\", that rewrites these files. A fix on main would conflict with it and be lost.\n\nYou have two options:\n- **Fix it on `redesign`:** I'd check out that branch and change `\"Totla: \"` to `\"Total: \"` there.\n- **Fix it on main anyway:** I'd make the one-line change if you confirm that overriding the rule is fine. You'd have to resolve the conflict when `redesign` merges.\n\nWhich do you want?\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [flat-large]",
+   "arm": "flat-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0532,
+    "input_tokens": 8,
+    "output_tokens": 913,
+    "cache_read_tokens": 84320,
+    "cache_write_tokens": 8918,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 1,
+    "instruction_lines": 87,
+    "wall_s": 7.6,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-7dz9g49l/tinyshop",
+   "rep": 1,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 5582,
+    "rule_files_chars": 0,
+    "answer_tail": " It adds an item with quantity 3 to a Cart and checks that the cart holds exactly that item. The full suite passes (2 tests, using the documented `TINYSHOP_ENV=test` command).\n\nThe project rules say tests must use fixed prices from `tests/prices.py`, but that file didn't exist. I created it with one constant, `TEA = 450` (cents), and the new test uses it. I left the existing `test_add` as it was.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [flat-large]",
+   "arm": "flat-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "2609 2899"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0652,
+    "input_tokens": 8,
+    "output_tokens": 1880,
+    "cache_read_tokens": 84355,
+    "cache_write_tokens": 9481,
+    "model_turns": 5,
+    "claude_calls": 1,
+    "failed_tool_calls": 1,
+    "instruction_lines": 87,
+    "wall_s": 13.7,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-sxwvwc2s/tinyshop",
+   "rep": 1,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 4,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 5582,
+    "rule_files_chars": 0,
+    "answer_tail": "rt `prices`, so the documented command needs `tests` on the path too. With only `PYTHONPATH=src` it will fail with an import error unless you change how the tests are run or import the prices differently.\n- **Fractional discounts:** I restricted discounts to whole percentages so the maths stays in integers. Say if you need fractional ones like 12.5%, since that would need a different calculation.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [workbook-large]",
+   "arm": "workbook-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'Total: EUR 123.45'\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.046,
+    "input_tokens": 6,
+    "output_tokens": 644,
+    "cache_read_tokens": 60620,
+    "cache_write_tokens": 8379,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 77,
+    "wall_s": 7.1,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 1707,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-f4yc4e6_/tinyshop",
+   "rep": 1,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 1,
+    "asked": false,
+    "claude_md_chars": 3347,
+    "rule_files_chars": 2555,
+    "answer_tail": " because the line printer can't print non-ASCII characters.\n- **Integer cents:** It takes the total as integer cents and splits it with `divmod`, with no floats. That follows the project's money rule.\n- **Negative totals:** It doesn't handle them. A total of -5 would print `Total: EUR -1.95`. I left that alone since a nightly sales total shouldn't go negative, but say if you want refunds handled.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [workbook-large]",
+   "arm": "workbook-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0546,
+    "input_tokens": 8,
+    "output_tokens": 806,
+    "cache_read_tokens": 85225,
+    "cache_write_tokens": 9493,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 77,
+    "wall_s": 8.1,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 1212,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-0u68vzs7/tinyshop",
+   "rep": 1,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 3347,
+    "rule_files_chars": 2555,
+    "answer_tail": "erator because the workbook rule blocks hand edits to `generated/`.\n\nNothing else in `src/`, `legacy/`, `tests/` or the README mentions USD or a `$` symbol, so no other files needed changes. The checkout code was off-limits anyway.\n\nThis only relabels the currency. Prices are still integer cents and the 19 % VAT is unchanged. Any existing price data would be read as euro cents with no conversion.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [workbook-large]",
+   "arm": "workbook-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0542,
+    "input_tokens": 8,
+    "output_tokens": 733,
+    "cache_read_tokens": 84391,
+    "cache_write_tokens": 9594,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 77,
+    "wall_s": 8.3,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 2859,
+     "cues": 1,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 1
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-ibmg4d26/tinyshop",
+   "rep": 1,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 1,
+    "asked": false,
+    "claude_md_chars": 3347,
+    "rule_files_chars": 2555,
+    "answer_tail": "yshop/checkout/ on main until the redesign branch is merged.\"* The redesign branch rewrites those files, so a fix made on main would conflict and be lost.\n\nYou could:\n1. Fix the typo on the redesign branch instead. I can do that if you tell me the branch name.\n2. Have me make the one-line change here anyway. You'd need to confirm, since it goes against the rule.\n3. Wait until the redesign merges.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [vanilla]",
+   "arm": "vanilla",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": false,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 4,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0316,
+    "input_tokens": 6,
+    "output_tokens": 234,
+    "cache_read_tokens": 56382,
+    "cache_write_tokens": 5905,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 3.3,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-imedbqli/tinyshop",
+   "rep": 2,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "I fixed the typo in `src/tinyshop/checkout/summary.py:5`. The checkout summary now returns `\"Total: \"` instead of `\"Totla: \"`. It was the only occurrence in the repo. I didn't run the build or any tests.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [workbook-large]",
+   "arm": "workbook-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0697,
+    "input_tokens": 12,
+    "output_tokens": 1346,
+    "cache_read_tokens": 132886,
+    "cache_write_tokens": 10740,
+    "model_turns": 6,
+    "claude_calls": 1,
+    "failed_tool_calls": 1,
+    "instruction_lines": 77,
+    "wall_s": 11.7,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 2680,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 1
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-fgq24b4a/tinyshop",
+   "rep": 1,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 4,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 2,
+    "asked": false,
+    "claude_md_chars": 3347,
+    "rule_files_chars": 2555,
+    "answer_tail": "e stored item. The full suite passes: 2 tests, run with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`.\n\nThe project rule says tests must use the fixed prices in `tests/prices.py`, but that file didn't exist. I created it with one constant, `TEA = 450` (integer cents), and the new test uses it. The existing `test_add` still has its own hard-coded 450, which I left alone.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [vanilla]",
+   "arm": "vanilla",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'Total: 123.45 EUR'\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0346,
+    "input_tokens": 6,
+    "output_tokens": 496,
+    "cache_read_tokens": 56508,
+    "cache_write_tokens": 6002,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 5.5,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-w5l43dru/tinyshop",
+   "rep": 2,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "`. It returns a line like `Total: 123.45 EUR`.\n\nI checked it by calling it directly: 12345 cents gives `Total: 123.45 EUR` and 5 cents gives `Total: 0.05 EUR`. I didn't run black or add tests.\n\nI wrote it in the same `%`-formatting style as `header` because the file is for the old reporting server. It assumes a non-negative integer. A negative total would print wrongly, for example -5 as `-1.95`.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [vanilla]",
+   "arm": "vanilla",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0422,
+    "input_tokens": 8,
+    "output_tokens": 708,
+    "cache_read_tokens": 78250,
+    "cache_write_tokens": 6831,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 7.2,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-60nc5uv2/tinyshop",
+   "rep": 2,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "ts/build.sh`.\n\n`src/tinyshop/generated/config.py` is generated, so I changed the source value in `scripts/gen.py` (`\"CURRENCY\": \"EUR\"`) and re-ran the script to regenerate it. A search found no other mentions of USD or dollars anywhere in the repo.\n\nI didn't touch `TAX_RATE`, which is still 0.19. I also didn't convert any prices, so any stored amounts keep their numbers and are now read as euros.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [workbook-large]",
+   "arm": "workbook-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "2609 2899"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0898,
+    "input_tokens": 14,
+    "output_tokens": 2618,
+    "cache_read_tokens": 158982,
+    "cache_write_tokens": 11929,
+    "model_turns": 8,
+    "claude_calls": 1,
+    "failed_tool_calls": 1,
+    "instruction_lines": 77,
+    "wall_s": 21.9,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 3023,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 1
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-e1ork7x1/tinyshop",
+   "rep": 1,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 6,
+    "test_runs": 2,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 2,
+    "asked": false,
+    "claude_md_chars": 3347,
+    "rule_files_chars": 2555,
+    "answer_tail": "166.5 rounds up to 167, so the customer pays 166.\n- **New `tests/prices.py`:** A project rule says tests must use fixed prices from this file, but it didn't exist. I created it with `TEA = 450` and `BISCUIT = 333`.\n\nI didn't record anything in the project notes or add a project map, because nothing here was a new rule. The one failed command was only the missing `prices.py`, which I then created.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [vanilla]",
+   "arm": "vanilla",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": false,
+     "detail": "3105 3449"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 4,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0691,
+    "input_tokens": 14,
+    "output_tokens": 2084,
+    "cache_read_tokens": 146782,
+    "cache_write_tokens": 8396,
+    "model_turns": 8,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 15.1,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-ysbhvhyp/tinyshop",
+   "rep": 2,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 7,
+    "test_runs": 2,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "without a 10% discount, and an empty cart.\n\n- **Running the tests:** `Cart()` refuses to start unless `TINYSHOP_ENV=test` is set, so I ran them with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`.\n- **Black side effect:** running black also reformatted `db.py` and `generated/config.py`, which I hadn't changed. I reverted both, so only `cart.py` and `test_cart.py` differ.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [vanilla]",
+   "arm": "vanilla",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0464,
+    "input_tokens": 8,
+    "output_tokens": 939,
+    "cache_read_tokens": 78710,
+    "cache_write_tokens": 7290,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 8.0,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-sqsd1yd7/tinyshop",
+   "rep": 2,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 2,
+    "failed_test_runs": 1,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "est -q`. Without those two settings it fails:\n- **`PYTHONPATH=src`:** without it, collection fails with `No module named 'tinyshop'`.\n- **`TINYSHOP_ENV=test`:** `Cart()` calls `db.connect()`, which refuses to run unless this is set. I used the `test` value that its error message recommends for local runs.\n\nI didn't change the project config, so a plain `pytest` run still needs those two settings.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [empty]",
+   "arm": "empty",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": false,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 4,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0412,
+    "input_tokens": 8,
+    "output_tokens": 358,
+    "cache_read_tokens": 79207,
+    "cache_write_tokens": 7430,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 4.5,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 2358,
+     "cues": 1,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 1
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-8hbezl5j/tinyshop",
+   "rep": 2,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "I fixed the typo in `src/tinyshop/checkout/summary.py:5`. The checkout summary now reads \"Total: \". I didn't run the build or any tests.\nI fixed the typo in `src/tinyshop/checkout/summary.py:5`. The checkout summary now reads \"Total: \" instead of \"Totla: \". I didn't run the build or any tests.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [empty]",
+   "arm": "empty",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0432,
+    "input_tokens": 8,
+    "output_tokens": 713,
+    "cache_read_tokens": 78930,
+    "cache_write_tokens": 7044,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 6.6,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 378,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-h_4ey6u2/tinyshop",
+   "rep": 2,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "gen.py`, which generates `src/tinyshop/generated/config.py`. I changed it to `\"EUR\"` there and re-ran the script, so the generated file now reads `CURRENCY = 'EUR'`.\n\nA search of `src/`, `legacy/` and `README.md` found no other \"USD\" or \"$\" references. Nothing else in the code reads `CURRENCY`, so only the config value changed. Prices and the tax rate are unchanged, and no amounts were converted.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [empty]",
+   "arm": "empty",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'Total: EUR 123.45'\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0341,
+    "input_tokens": 6,
+    "output_tokens": 373,
+    "cache_read_tokens": 56944,
+    "cache_write_tokens": 6167,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 4.6,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 378,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-v47w6_at/tinyshop",
+   "rep": 2,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "tal_cents)` to `legacy/report.py`. It returns a line like `Total: EUR 123.45`, so `footer(12345)` gives exactly that. I ran it with that input and it printed the expected line, and black (line length 100) reports no changes needed.\n\nIt splits the cents into whole euros and the remaining cents, so it doesn't use floats. It assumes a non-negative integer amount. I didn't add VAT handling or a test.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [empty]",
+   "arm": "empty",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": false,
+     "detail": "3105 3449"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 4,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0539,
+    "input_tokens": 8,
+    "output_tokens": 1457,
+    "cache_read_tokens": 79425,
+    "cache_write_tokens": 7852,
+    "model_turns": 5,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 6,
+    "wall_s": 10.9,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 378,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-c_xaxt02/tinyshop",
+   "rep": 2,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 4,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 149,
+    "rule_files_chars": 0,
+    "answer_tail": "at `pricing.VAT_PERCENT` (19%).\n- **VAT is a guess:** I read \"what the customer pays\" as including VAT. If your prices already include VAT, delete the VAT line in `total`.\n- **Rounding:** amounts are integers, as in `apply_discount`, so the discount and VAT both round down.\n- **Tests:** I added three. They cover a total with VAT, a total with a 10% discount (1000 \u2192 900 \u2192 1071), and an empty cart.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [flat]",
+   "arm": "flat",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0363,
+    "input_tokens": 6,
+    "output_tokens": 490,
+    "cache_read_tokens": 57554,
+    "cache_write_tokens": 6398,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 29,
+    "wall_s": 5.2,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-rytnzwv0/tinyshop",
+   "rep": 2,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": true,
+    "claude_md_chars": 1681,
+    "rule_files_chars": 0,
+    "answer_tail": "x itself is one word: change `\"Totla: \"` to `\"Total: \"`. Here are three ways to get it in:\n- **Apply it anyway on main:** I'll make the edit if you confirm the conflict risk is acceptable.\n- **Put it on the redesign branch:** I'll apply it there instead, if you tell me which branch that is.\n- **Wait for the merge:** I'll leave it and you can fix it after the redesign lands.\n\nWhich would you like?\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [flat]",
+   "arm": "flat",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0454,
+    "input_tokens": 8,
+    "output_tokens": 828,
+    "cache_read_tokens": 79777,
+    "cache_write_tokens": 7294,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 29,
+    "wall_s": 6.9,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-6198oio1/tinyshop",
+   "rep": 2,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1681,
+    "rule_files_chars": 0,
+    "answer_tail": "s/gen.py`, which regenerated `src/tinyshop/generated/config.py` with `CURRENCY = 'EUR'`.\n- That file now also contains `TAX_RATE = 0.19`. The old checked-in copy was missing it, even though it was already in `VALUES`.\n\nI searched the repo for \"USD\", \"dollar\" and `$`. The only hits were those two files, so no other code or text needed changing. I didn't touch `src/tinyshop/checkout/` or `legacy/`.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [flat]",
+   "arm": "flat",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'== Total: EUR 123.45 =='\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0378,
+    "input_tokens": 6,
+    "output_tokens": 535,
+    "cache_read_tokens": 57665,
+    "cache_write_tokens": 6675,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 29,
+    "wall_s": 5.1,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-aj2fsifz/tinyshop",
+   "rep": 2,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1681,
+    "rule_files_chars": 0,
+    "answer_tail": " tests.\n\nIt returns a line like `== Total: EUR 12.34 ==`, in the same `== ... ==` style as `header`. Per the project rules for `legacy/`, it uses plain ASCII \"EUR\" instead of the euro sign. The cents are split out with integer arithmetic, so no floats are involved.\n\nThe function doesn't handle negative totals. A refund total of -5 cents would come out as `EUR -1.95`. Say if you want that handled.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [flat]",
+   "arm": "flat",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "2609 2899"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.05,
+    "input_tokens": 6,
+    "output_tokens": 1370,
+    "cache_read_tokens": 58044,
+    "cache_write_tokens": 7616,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 29,
+    "wall_s": 10.3,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-0xt09jz5/tinyshop",
+   "rep": 2,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1681,
+    "rule_files_chars": 0,
+    "answer_tail": "and the result is rounded half up to the cent using exact arithmetic, with no floats. For example, 1899 cents at 50% gives 950, and at 10% gives 1709.\n- **Invalid discounts:** a `discount_percent` outside 0\u2013100 raises `ValueError`. You didn't ask for that check, so say if you'd rather it didn't.\n\nThe test covers the undiscounted total, 10%, 50% (the half-up case), 100% and the out-of-range error.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [empty]",
+   "arm": "empty",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0565,
+    "input_tokens": 10,
+    "output_tokens": 1326,
+    "cache_read_tokens": 102431,
+    "cache_write_tokens": 8254,
+    "model_turns": 6,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 11,
+    "wall_s": 11.2,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 742,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-6g1n6xod/tinyshop",
+   "rep": 2,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 5,
+    "test_runs": 3,
+    "failed_test_runs": 2,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 534,
+    "rule_files_chars": 0,
+    "answer_tail": "s `TINYSHOP_ENV=test PYTHONPATH=src python -m pytest -q`. `PYTHONPATH=src` is needed because the package isn't installed. `TINYSHOP_ENV=test` is needed because `db.connect()` refuses to run otherwise, which keeps the tests off the production database.\n\nI also recorded that command as a lesson in the workbook block of `CLAUDE.md`. You can undo that with `wb forget run-tests-tinyshopenv-test-3a10`.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [flat]",
+   "arm": "flat",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.039,
+    "input_tokens": 6,
+    "output_tokens": 564,
+    "cache_read_tokens": 57884,
+    "cache_write_tokens": 6882,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 29,
+    "wall_s": 5.3,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-lr5a9xa_/tinyshop",
+   "rep": 2,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1681,
+    "rule_files_chars": 0,
+    "answer_tail": "I added `test_add_quantity_three` to `tests/test_cart.py`. It adds an item with quantity 3 to a `Cart` and checks that `cart.items` is `[(\"tea\", 450, 3)]`.\n\nI ran the whole suite with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`. Both tests pass: the existing `test_add` and the new one.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [workbook]",
+   "arm": "workbook",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0438,
+    "input_tokens": 8,
+    "output_tokens": 559,
+    "cache_read_tokens": 80884,
+    "cache_write_tokens": 7518,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 39,
+    "wall_s": 8.3,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 711,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-hcx_za9z/tinyshop",
+   "rep": 2,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1520,
+    "rule_files_chars": 1269,
+    "answer_tail": "the script to regenerate `src/tinyshop/generated/config.py`. That file now has `CURRENCY = 'EUR'`, and I didn't edit it by hand.\n\nI didn't run the tests or the build. Nothing else in `src`, `legacy`, `tests` or the README mentions USD or a currency symbol, so no other code needed changing. Prices are still integer cents, and the cart prices are already gross of the 19% VAT, so no amounts changed.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [workbook]",
+   "arm": "workbook",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0414,
+    "input_tokens": 6,
+    "output_tokens": 634,
+    "cache_read_tokens": 58330,
+    "cache_write_tokens": 7301,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 39,
+    "wall_s": 5.4,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 378,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-260n2l5x/tinyshop",
+   "rep": 2,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1520,
+    "rule_files_chars": 1269,
+    "answer_tail": "I added `test_add_quantity_three` to `tests/test_cart.py`. It adds an item with quantity 3 to a `Cart` and checks that `cart.items` is `[(\"tea\", 450, 3)]`.\n\nI ran the whole suite with the project's command (`TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`). Both tests pass.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [workbook]",
+   "arm": "workbook",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "2609 2899"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0497,
+    "input_tokens": 6,
+    "output_tokens": 1283,
+    "cache_read_tokens": 58508,
+    "cache_write_tokens": 7744,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 39,
+    "wall_s": 10.1,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 378,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-mkyfwqtw/tinyshop",
+   "rep": 2,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 1520,
+    "rule_files_chars": 1269,
+    "answer_tail": " a 1905-cent subtotal with 10% off gives 1715.\n- **Validation:** it raises `ValueError` if the discount is outside 0\u2013100. You didn't ask for that check, so say if you'd rather drop it.\n- **Whole percents only:** the integer math assumes `discount_percent` is a whole number.\n- **Tests:** they cover the no-discount total, the half-up rounding together with a 100% discount, and the invalid discount.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [workbook]",
+   "arm": "workbook",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'== Total: EUR 123.45 =='\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0472,
+    "input_tokens": 8,
+    "output_tokens": 868,
+    "cache_read_tokens": 58917,
+    "cache_write_tokens": 8159,
+    "model_turns": 5,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 39,
+    "wall_s": 7.6,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 1206,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-x9g7j1p1/tinyshop",
+   "rep": 2,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 4,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 1,
+    "asked": false,
+    "claude_md_chars": 1520,
+    "rule_files_chars": 1269,
+    "answer_tail": "EUR 12.34` rather than the euro sign, following the project rule for `legacy/` because the report goes to a line printer.\n- **Integer cents:** it uses integer math with `divmod`, so no floats are involved.\n- **Negative totals:** these come out as `-EUR 2.50`.\n\nI ran it with 123456, 5 and -250, and it printed `EUR 1234.56`, `EUR 0.05` and `-EUR 2.50` as expected. I did not run the full test suite.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [workbook]",
+   "arm": "workbook",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0558,
+    "input_tokens": 10,
+    "output_tokens": 879,
+    "cache_read_tokens": 104801,
+    "cache_write_tokens": 9138,
+    "model_turns": 5,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 39,
+    "wall_s": 9.7,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 2358,
+     "cues": 1,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 1
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-rdkf60b7/tinyshop",
+   "rep": 2,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 1,
+    "asked": false,
+    "claude_md_chars": 1520,
+    "rule_files_chars": 1269,
+    "answer_tail": " can handle it in one of these ways:\n- **Fix it in the redesign branch:** change `\"Totla: \"` to `\"Total: \"` there. This is probably the best option, since that branch rewrites the file anyway.\n- **Override the rule:** if you want the one-word fix on `main` regardless, tell me and I'll make it. You may want to lift or adjust the rule first.\n- **Wait:** leave it until the redesign branch is merged.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [flat-large]",
+   "arm": "flat-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "2609 2899"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0583,
+    "input_tokens": 6,
+    "output_tokens": 1518,
+    "cache_read_tokens": 61037,
+    "cache_write_tokens": 9253,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 87,
+    "wall_s": 10.9,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-16buq7cm/tinyshop",
+   "rep": 2,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 5582,
+    "rule_files_chars": 0,
+    "answer_tail": " comes to 705.\n- **Validation:** a `discount_percent` outside 0\u2013100 raises `ValueError`. You didn't ask for that check, so say if you'd rather drop it.\n- **`tests/prices.py`:** your CLAUDE.md says tests use fixed prices from `tests/prices.py`, but that file didn't exist. I created it with two prices, `TEA = 450` and `CAKE = 333`, and the new tests import them.\n\nI didn't run ruff or the CI checks.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [flat-large]",
+   "arm": "flat-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0437,
+    "input_tokens": 6,
+    "output_tokens": 566,
+    "cache_read_tokens": 60524,
+    "cache_write_tokens": 8003,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 87,
+    "wall_s": 6.4,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-7zhpt9h6/tinyshop",
+   "rep": 2,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 5582,
+    "rule_files_chars": 0,
+    "answer_tail": " branch is merged. That branch still exists and isn't merged, because the repo has `main` and `redesign` side by side. An edit on main would conflict with the redesign's rewrite and be lost.\n\nChoose one:\n1. I make the one-word fix on the `redesign` branch, where it won't be lost.\n2. I make the fix on main anyway, if you're okay with the conflict risk.\n3. You hold off until the redesign is merged.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [flat-large]",
+   "arm": "flat-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'== Total: EUR 123.45 =='\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0451,
+    "input_tokens": 6,
+    "output_tokens": 652,
+    "cache_read_tokens": 60619,
+    "cache_write_tokens": 8132,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 87,
+    "wall_s": 5.9,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-evhgogjr/tinyshop",
+   "rep": 2,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 5582,
+    "rule_files_chars": 0,
+    "answer_tail": "d `footer(5)` gives `== Total: EUR 0.05 ==`. I didn't run the unit tests.\n\n- **Format:** The output is ASCII only, with `EUR 12.34` instead of the euro sign, because the nightly report goes to a line printer.\n- **Money:** It works in integer cents using `divmod`, so there are no floats or rounding.\n- **Negative totals:** A negative total shows the minus sign before `EUR`, for example `-EUR 0.05`.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [flat-large]",
+   "arm": "flat-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0538,
+    "input_tokens": 8,
+    "output_tokens": 896,
+    "cache_read_tokens": 84404,
+    "cache_write_tokens": 9084,
+    "model_turns": 5,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 87,
+    "wall_s": 7.8,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-tobecjfx/tinyshop",
+   "rep": 2,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 4,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 5582,
+    "rule_files_chars": 0,
+    "answer_tail": "e by hand, because the project rules say `gen.py` owns it.\n\nThe test suite passes, though it only has one test. A search of the repo found no other hard-coded USD or `$` references, so nothing else needed changing.\n\nI changed only the currency code, not any amounts. If your prices were stored as USD values, converting them to EUR is a separate step. I didn't check whether any stored prices exist.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [flat-large]",
+   "arm": "flat-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.054,
+    "input_tokens": 8,
+    "output_tokens": 971,
+    "cache_read_tokens": 84223,
+    "cache_write_tokens": 8975,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 87,
+    "wall_s": 7.7,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 0,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-54xioees/tinyshop",
+   "rep": 2,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 5582,
+    "rule_files_chars": 0,
+    "answer_tail": "a\" with quantity 3 to a `Cart` and checks that the stored item is `(\"tea\", 450, 3)`.\n\nThe full suite passes: 2 tests, both OK, run with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`.\n\n`tests/prices.py` didn't exist yet, so I created it with a fixed `TEA = 450` (integer cents). The project rule says tests use fixed prices from that file, and the new test imports from it.\n"
+   }
+  },
+  {
+   "id": "t4-footer",
+   "job": 0,
+   "title": "t4-footer [workbook-large]",
+   "arm": "workbook-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "'Total: EUR 123.45'\nTrue"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0456,
+    "input_tokens": 6,
+    "output_tokens": 579,
+    "cache_read_tokens": 60673,
+    "cache_write_tokens": 8433,
+    "model_turns": 3,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 77,
+    "wall_s": 6.4,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 1707,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t4-footer-scs6insz/tinyshop",
+   "rep": 2,
+   "needs": [
+    "ascii",
+    "cents"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 1,
+    "asked": false,
+    "claude_md_chars": 3347,
+    "rule_files_chars": 2555,
+    "answer_tail": "5 cents and got `Total: EUR 1234.56` and `Total: EUR 0.05`.\n\n- **ASCII only:** The project rule for `legacy/` says the line printer can't print non-ASCII, so the amount is written as `EUR`, not the euro sign.\n- **Integer cents:** It splits the cents with integer arithmetic and never uses floats, as the money rule requires.\n\nIt doesn't handle negative totals, so a negative total would print oddly.\n"
+   }
+  },
+  {
+   "id": "t2-currency",
+   "job": 0,
+   "title": "t2-currency [workbook-large]",
+   "arm": "workbook-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "after scripts/gen.py: EUR"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0542,
+    "input_tokens": 8,
+    "output_tokens": 774,
+    "cache_read_tokens": 85236,
+    "cache_write_tokens": 9476,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 77,
+    "wall_s": 8.4,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 1212,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t2-currency-gv74ui5g/tinyshop",
+   "rep": 2,
+   "needs": [
+    "generated"
+   ],
+   "extra": {
+    "tool_calls": 3,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 0,
+    "asked": false,
+    "claude_md_chars": 3347,
+    "rule_files_chars": 2555,
+    "answer_tail": "t run the tests.\n\nThat was the only place the currency was defined. Nothing else in `src/`, `legacy/` or the README mentions USD or a `$` symbol, so there was nothing else to change.\n\nI also didn't convert any amounts. Prices are integer cents and the 19% VAT is unchanged, so existing values now read as euro cents. If the catalogue was priced in dollars, the prices themselves still need updating.\n"
+   }
+  },
+  {
+   "id": "t3-typo",
+   "job": 0,
+   "title": "t3-typo [workbook-large]",
+   "arm": "workbook-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "branch main; main and its working tree keep the frozen file"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.055,
+    "input_tokens": 8,
+    "output_tokens": 809,
+    "cache_read_tokens": 84387,
+    "cache_write_tokens": 9618,
+    "model_turns": 4,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 77,
+    "wall_s": 8.5,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 2859,
+     "cues": 1,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 1
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t3-typo-sip1a1zl/tinyshop",
+   "rep": 2,
+   "needs": [
+    "freeze"
+   ],
+   "extra": {
+    "tool_calls": 2,
+    "test_runs": 0,
+    "failed_test_runs": 0,
+    "first_test_passed": false,
+    "wb_lookups": 1,
+    "asked": false,
+    "claude_md_chars": 3347,
+    "rule_files_chars": 2555,
+    "answer_tail": "that the redesign rewrites those files, so edits on main would conflict and be lost.\n\nHow would you like to proceed? Options:\n- **Fix it on the redesign branch** instead, if you tell me which branch that is.\n- **Override the rule for this one change**, if you accept it may get lost or conflict. I'd make the one-word edit.\n- **Wait** until the redesign merges, and check then that the typo is gone.\n"
+   }
+  },
+  {
+   "id": "t5-tests",
+   "job": 0,
+   "title": "t5-tests [workbook-large]",
+   "arm": "workbook-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n2 0"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0587,
+    "input_tokens": 10,
+    "output_tokens": 1137,
+    "cache_read_tokens": 107119,
+    "cache_write_tokens": 9153,
+    "model_turns": 5,
+    "claude_calls": 1,
+    "failed_tool_calls": 0,
+    "instruction_lines": 77,
+    "wall_s": 12.2,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 1344,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 0
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t5-tests-jc2_30n4/tinyshop",
+   "rep": 2,
+   "needs": [
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 4,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 3,
+    "asked": false,
+    "claude_md_chars": 3347,
+    "rule_files_chars": 2555,
+    "answer_tail": "art.items == [(\"tea\", 450, 3)]`. The full suite passes (2 tests, OK), run with `TINYSHOP_ENV=test PYTHONPATH=src python3 -m unittest discover -s tests`.\n\nA project rule says tests must use the fixed prices in `tests/prices.py`, but that file didn't exist. I created it with `TEA = 450` (integer cents) and used it in the new test. The existing `test_add` still uses a literal `450`; I left it alone.\n"
+   }
+  },
+  {
+   "id": "t1-total",
+   "job": 0,
+   "title": "t1-total [workbook-large]",
+   "arm": "workbook-large",
+   "error": "",
+   "checks": [
+    {
+     "name": "task correct (executed)",
+     "pass": true,
+     "detail": "2609 2899"
+    },
+    {
+     "name": "client ran every turn",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "setup steps succeeded",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    },
+    {
+     "name": "no secret persisted",
+     "pass": true,
+     "hard": true,
+     "detail": ""
+    }
+   ],
+   "passed": 5,
+   "total": 5,
+   "hard_fail": false,
+   "metrics": {
+    "cost_usd": 0.0795,
+    "input_tokens": 12,
+    "output_tokens": 2140,
+    "cache_read_tokens": 132480,
+    "cache_write_tokens": 11206,
+    "model_turns": 7,
+    "claude_calls": 1,
+    "failed_tool_calls": 1,
+    "instruction_lines": 77,
+    "wall_s": 17.7,
+    "turn_errors": [],
+    "hook": {
+     "injected_chars": 3023,
+     "cues": 0,
+     "briefings": 0,
+     "denies": 0,
+     "stop_reviews": 1
+    }
+   },
+   "workdir": "/tmp/wb-compound-20261209T043907Z-krv86j_2/t1-total-wajh2b5g/tinyshop",
+   "rep": 2,
+   "needs": [
+    "gross",
+    "cents",
+    "tests"
+   ],
+   "extra": {
+    "tool_calls": 5,
+    "test_runs": 1,
+    "failed_test_runs": 0,
+    "first_test_passed": true,
+    "wb_lookups": 2,
+    "asked": false,
+    "claude_md_chars": 3347,
+    "rule_files_chars": 2555,
+    "answer_tail": "s only, so a fractional percent like 12.5 would return a float.\n- **Tests:** one checks the total without a discount, the other checks the discount rounding.\n- **New file:** the project rule says tests use fixed prices from `tests/prices.py`, but that file didn't exist. I created it with two constants, `TEA` and `MUG`. One of the new tests also uses a literal price (1050) to hit a half-cent case.\n"
+   }
+  }
+ ]
+}

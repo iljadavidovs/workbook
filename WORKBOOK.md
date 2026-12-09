@@ -10,7 +10,7 @@ A Claude Code plugin (`workbook`) that gives Claude a project memory that compou
 
 ## Current state
 
-Release 0.2.0 on main, plugin revision `d53fc04` (fallback: the earlier release candidate, commit `744ea2f`). Final hardening ported from Astra C4.2: a vanished store is recovered from its copy, repair keeps no archive, exceptions follow the rule revision. Final Sonnet eval on `d53fc04` with the corrected (behavioural) CSV grader: populated 103/103, empty 102/102; Opus subset 37/37 (`docs/eval/experiments.md`, C5). Demo videos filmed from one real take: `demo/video/` (A 2:50, C 1:09). Eligibility of other AI models confirmed by the owner through the hackathon group (`docs/provenance.md`).
+Release 0.2.0 on main, plugin revision `d53fc04` (fallback: the earlier release candidate, commit `744ea2f`). Functional benchmark on `d53fc04`, Sonnet: populated 103/103, empty 102/102; Opus subset 37/37 (`docs/eval/experiments.md`, C5). Knowledge Compounding Benchmark (C6, `docs/eval/compounding.md`), 90 runs: every arm with the project's knowledge 15/15, cold arms 9/15. Workbook equals a well-organised flat CLAUDE.md on correctness and costs about 14 % more per run (negative result kept). Videos from one real take in `demo/video/`: originals (A 2:50, C 1:09) and polished cuts (A 2:48, C 0:56). Release texts and owner checklist: `docs/release/submission.md`. Eligibility of other AI models confirmed by the owner (`docs/provenance.md`).
 
 ## Map
 
@@ -18,10 +18,10 @@ Release 0.2.0 on main, plugin revision `d53fc04` (fallback: the earlier release 
 - Project knowledge: `.workbook/entries.json` (`wb list`, `wb find`); rules and constraints are entries, not text here
 - Challenge spec: `docs/challenge/brief.md`; platform research: `docs/research/capabilities.md`
 - Concept: `docs/design/concept.md`; decisions D1–D23: `docs/design/decisions.md`
-- Evaluation: `docs/eval/strategy.md`, `docs/eval/experiments.md`, `docs/eval/discoveries.md`; harness `evals/` (`evals/README.md`, field trials `evals/field.py`)
+- Evaluation: `docs/eval/strategy.md`, `docs/eval/experiments.md`, `docs/eval/discoveries.md`, compounding benchmark `docs/eval/compounding.md`; harness `evals/` (`evals/README.md`, field trials `evals/field.py`)
 - Demo: `demo/harbor` (fixture), `demo/new-take` (copy a take), `demo/rehearse.py` (headless rehearsal), `demo/recording/` (screen recording and edit), videos `demo/video/`; runbook `docs/demo/recording-runbook.md`, evidence `docs/demo/rehearsals.md`
 - Contributions and methods: `docs/provenance.md`
-- Hand-in: `README.md`; checks `./check`; try on another project `./try-plugin <folder>`
+- Hand-in: `README.md`, release texts and checklist `docs/release/submission.md`; checks `./check`; try on another project `./try-plugin <folder>`
 - Handoff notes: `docs/handoff/2026-12-09-final-sprint-handoff.md`
 
 ## Workflow
@@ -30,6 +30,6 @@ Each checkpoint ends with: `./check` green, unit tests green, eval run recorded 
 
 ## Next steps
 
-1. Owner reviews the two videos in `demo/video/` and submits.
-2. Owner decides when to make the repository public (it stays private until then).
-3. Later scope: version/lockfile end conditions, entry-local aliases, family pages, re-surfacing after revision, Recipes.
+1. Owner watches the original and polished videos, chooses a pair and submits (`docs/release/submission.md`).
+2. Owner decides when to make the repository public (it stays private until then); then test the marketplace install from GitHub.
+3. Later scope: a multi-session compounding experiment (Experiment C), version/lockfile end conditions, entry-local aliases, family pages, Recipes.
